@@ -1,0 +1,19 @@
+<UiPage Schema="2" Source="coahuilite.ferritelib.uikit.tools/components">
+  <!-- Formal author sample used unchanged by component, Window/Settings page wrappers and headless.
+       Primary: controls. Secondary: model readback. All spacing/color/font values use UiKit tokens. -->
+  <Scroll Id="sample-scroll" Padding="12" Gap="12" Fill="true">
+    <Column Id="sample" Padding="0" Gap="12">
+      <Widget Id="title" Kind="text/wrapped" Text="UiKit 组件预览" Font="Medium" />
+      <Widget Id="intro" Kind="text/wrapped" Text="这是一页真实 UiKit 控件，使用独立的作者样例数据。按钮、树节点、选择和数值都会交给原绑定处理；下方文字先保留草稿，提交后才更新样例模型。" />
+      <Widget Id="activate" Kind="input/button" Text="Activate sample" ActionBind="activate" Height="28" />
+      <Widget Id="tree" Kind="container/tree" Bind="rows" ActionBind="pick-row" DisclosureBind="disclose" />
+      <Widget Id="enabled" Kind="input/checkbox" Label="Enabled" Bind="enabled" Height="28" />
+      <Widget Id="choice" Kind="input/dropdown" Label="Mode" Bind="choice" OptionsBind="choices" Height="28" />
+      <Widget Id="level" Kind="input/slider" Label="Level" Bind="level" Min="0" Max="1" />
+      <Widget Id="text" Kind="input/text-field" Label="Draft" Bind="text" Live="false" Height="28" />
+      <Widget Id="readonly" Kind="text/wrapped" Bind="state" />
+      <Widget Id="wrap-title" Kind="section/header" Title="中文换行与滚动" Height="28" />
+      <Widget Id="wrap-body" Kind="text/wrapped" Text="调整窗口宽度，观察这一段中文是否在相同测量与绘制链中自然换行。页面由正式 XML、控件注册和绑定组合生成；独立预览只替换样例数据，不另造一棵近似页面。字体来自本机游戏资源与系统回退，工具包不包含字体或游戏程序集。&#10;&#10;向下滚动后再返回，输入框的草稿和页面滚动位置应保留。选择不同模式会更新 typed binding，数值请求沿现有 range owner 执行，按钮只增加一次计数。工具读取返回结构与状态；原生字形和编辑光标则由这个实际窗口确认。&#10;&#10;文字编辑可以先设稿，再提交或取消。处理完成表示原 owner 已返回，业务是否接受必须再读取实际模型；这份隔离样例不会写真实设置或存档。关闭预览会释放页面、输入及图形资源，不自动切换到另一个消费者。" />
+    </Column>
+  </Scroll>
+</UiPage>

@@ -1,0 +1,8 @@
+# Private build/package/runtime outputs
+bin/
+obj/
+dist/
+*.local.props
+*.local.psd1
+.vs/
+*.user

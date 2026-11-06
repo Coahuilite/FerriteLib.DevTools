@@ -1,0 +1,69 @@
+<UiPage Schema="2" Source="coahuilite.ferritelib.uikit.tools">
+  <Column Id="tools" Padding="12" Gap="12">
+    <Row Id="heading" Padding="0" Gap="12" Height="40">
+      <Widget Id="title" Kind="text/wrapped" Text="UiKit Tools" Font="Medium" />
+      <Widget Id="toggle-export" Kind="input/button" Text="导出…" ActionBind="toggle-export" Width="100" Height="28" VisibleBind="has-target" />
+      <Widget Id="toggle-documents" Kind="input/button" Text="开发文档…" ActionBind="toggle-documents" Width="120" Height="28" />
+    </Row>
+    <Row Id="target-row" Padding="0" Gap="12" Height="28">
+      <Widget Id="target" Kind="input/dropdown" Bind="target" OptionsBind="target-choices" Width="360" />
+      <Widget Id="read" Kind="input/button" Text="读取目标" ActionBind="read" Width="140" VisibleBind="has-target" />
+      <Widget Id="refresh" Kind="input/button" Text="刷新列表" ActionBind="refresh" Width="100" />
+    </Row>
+    <Widget Id="empty" Kind="text/wrapped" Text="先选择一个消费者，读取它的节点、状态与来源。" VisibleBind="no-target" />
+    <Row Id="selected-actions" Padding="0" Gap="12" Height="28" VisibleBind="has-target">
+      <Widget Id="reading" Kind="text/wrapped" Bind="reading" Emphasis="Muted" />
+      <Widget Id="toggle-instruments" Kind="input/button" Text="采样与描边…" ActionBind="toggle-instruments" Width="150" />
+    </Row>
+    <Column Id="instrument-panel" Padding="0" Gap="6" VisibleBind="instruments-open">
+      <Row Id="instrument-actions" Padding="0" Gap="6" Height="28">
+        <Widget Id="outline" Kind="input/checkbox" Label="描边" Bind="outline" Width="100" />
+        <Widget Id="sample-one" Kind="input/button" Text="捕获下一pass" ActionBind="sample-one" Width="150" />
+        <Widget Id="sample-32" Kind="input/button" Text="采样32 passes" ActionBind="sample-32" Width="150" />
+        <Widget Id="sample-stop" Kind="input/button" Text="停止采样" ActionBind="sample-stop" Width="110" />
+        <Widget Id="disconnect" Kind="input/button" Text="断开目标" ActionBind="disconnect" Width="110" />
+      </Row>
+      <Widget Id="sampling" Kind="text/wrapped" Bind="sampling" Emphasis="Muted" />
+      <Widget Id="cost-title" Kind="section/header" Title="原窗口成本" Height="28" />
+      <Row Id="cost-actions" Padding="0" Gap="6" Height="28">
+        <Widget Id="cost-read" Kind="input/button" Text="读取成本" ActionBind="cost-read" Width="110" />
+        <Widget Id="cost-operate" Kind="input/button" Text="允许原窗口请求" ActionBind="cost-operate" Width="160" />
+        <Widget Id="cost-passes" Kind="input/text-field" Label="Passes" Bind="cost-passes" Live="true" Width="120" />
+        <Widget Id="cost-request" Kind="input/button" Text="请求原窗口采样" ActionBind="cost-request" Width="170" />
+      </Row>
+      <Widget Id="cost" Kind="text/wrapped" Bind="cost" Emphasis="Muted" />
+    </Column>
+    <Row Id="export-row" Padding="0" Gap="6" Height="28" VisibleBind="export-open">
+      <Widget Id="export-path" Kind="input/text-field" Bind="export-path" Live="true" />
+      <Widget Id="export" Kind="input/button" Text="导出结果" ActionBind="export" Width="130" />
+    </Row>
+    <Row Id="document-actions" Padding="0" Gap="6" Height="28" VisibleBind="documents-open">
+      <Widget Id="reload" Kind="input/button" Text="重载Tools XML/样式" ActionBind="reload" Width="220" />
+    </Row>
+    <Widget Id="notice" Kind="text/wrapped" Bind="notice" Emphasis="Muted" VisibleBind="has-target" />
+    <Row Id="inspection" Padding="0" Gap="12" Fill="true" VisibleBind="has-target">
+      <Scroll Id="node-scroll" Width="300" Padding="0" Gap="6" Fill="true">
+        <Column Id="node-list" Padding="0" Gap="6">
+          <Widget Id="nodes-title" Kind="section/header" Title="节点" Height="28" />
+          <Widget Id="nodes" Kind="container/tree" Bind="nodes" ActionBind="select-node" />
+        </Column>
+      </Scroll>
+      <Scroll Id="detail-scroll" Padding="0" Gap="6" Fill="true">
+        <Column Id="facts" Padding="0" Gap="6">
+          <Row Id="facts-heading" Padding="0" Gap="12" Height="28">
+            <Widget Id="facts-title" Kind="section/header" Title="状态与来源" />
+            <Widget Id="technical-details" Kind="input/checkbox" Label="完整技术事实" Bind="technical-details" Width="160" />
+          </Row>
+          <Widget Id="target-source" Kind="text/wrapped" Bind="target-source" Emphasis="Muted" />
+          <Widget Id="details" Kind="text/wrapped" Bind="details" />
+          <Column Id="sample-facts" Padding="0" Gap="6" VisibleBind="instruments-open">
+            <Widget Id="sample-title" Kind="section/header" Title="最近采样" Height="28" />
+            <Widget Id="sample-details" Kind="text/wrapped" Bind="sample-details" />
+            <Widget Id="cost-details" Kind="text/wrapped" Bind="cost-details" />
+          </Column>
+        </Column>
+      </Scroll>
+    </Row>
+    <Widget Id="results" Kind="text/wrapped" Bind="results" Emphasis="Muted" VisibleBind="export-open" />
+  </Column>
+</UiPage>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>FerriteLib UiKit Tools</name>
+  <author>Coahuilite</author>
+  <packageId>coahuilite.ferritelib.uikit.tools</packageId>
+  <modVersion>0.1.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies><li><packageId>coahuilite.ferritelib</packageId><displayName>FerriteLib 0.9</displayName></li></modDependencies>
+  <loadAfter><li>coahuilite.ferritelib</li></loadAfter>
+  <description>Optional UiKit developer workspace. Ctrl+F8 opens the lifetime-owned Tools panel. Requires the separately supplied compatible FerriteLib 0.9 carrier. Tools carries no FerriteLib or game resources. Native game interaction remains subject to the fixed delivery's capability record.</description>
+</ModMetaData>

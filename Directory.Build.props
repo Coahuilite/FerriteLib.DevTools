@@ -1,0 +1,5 @@
+<Project>
+  <!-- Scripts take explicit fixed inputs; direct MSBuild may use private local paths. -->
+  <Import Project="$(MSBuildThisFileDirectory)FerriteLib.local.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)FerriteLib.local.props')" />
+</Project>
