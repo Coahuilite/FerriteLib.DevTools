@@ -1,5 +1,6 @@
 # Local agent client. This module contains no scenario runner or assertions.
 Set-StrictMode -Version Latest
+Import-Module (Join-Path $PSScriptRoot 'UiKitTools.Arguments.psm1') -Scope Local
 
 function Start-UiKitTools {
     [CmdletBinding()]
@@ -26,39 +27,26 @@ function Start-UiKitTools {
     $start.RedirectStandardInput = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    $start.ArgumentList.Add((Resolve-Path -LiteralPath $ServerDll).Path)
-    $start.ArgumentList.Add('--fl')
-    $start.ArgumentList.Add((Resolve-Path -LiteralPath $FerriteLibDll).Path)
-    foreach ($item in $Registration) {
-        $start.ArgumentList.Add('--registration')
-        $address = $item -split '::', 2
+    $registrations = @($Registration | ForEach-Object {
+        $address = $_ -split '::', 2
         if ($address.Count -ne 2) { throw 'Registration requires <author.dll>::<qualified-type>.' }
-        $start.ArgumentList.Add((Resolve-Path -LiteralPath $address[0]).Path + '::' + $address[1])
+        (Resolve-Path -LiteralPath $address[0]).Path + '::' + $address[1]
+    })
+    if ($Attach -and -not $StateDirectory) { throw 'Attach requires an explicit isolated StateDirectory.' }
+    if ($GameRoot -and -not $StateDirectory) { throw 'Native preview requires an explicit isolated StateDirectory.' }
+    $options = @{
+        ServerDll = (Resolve-Path -LiteralPath $ServerDll).Path
+        FerriteLibDll = (Resolve-Path -LiteralPath $FerriteLibDll).Path
+        Registration = $registrations; Language = $Language
+        AuthorDirectory = $AuthorDirectory; StateDirectory = $StateDirectory
+        Page = $Page; Width = $Width; Height = $Height
+        IncludeViewport = [bool]($GameRoot -or $PSBoundParameters.ContainsKey('Page'))
+        Agent = [bool]$GameRoot; Watch = $Watch; Attach = $Attach
+        Background = $Background; Writable = $Writable
     }
-    if ($Documents) { $start.ArgumentList.Add('--documents'); $start.ArgumentList.Add((Resolve-Path -LiteralPath $Documents).Path) }
-    if ($AuthorDirectory) { $start.ArgumentList.Add('--author-directory'); $start.ArgumentList.Add([IO.Path]::GetFullPath($AuthorDirectory)) }
-    $start.ArgumentList.Add('--language'); $start.ArgumentList.Add($Language)
-    if ($Watch) { $start.ArgumentList.Add('--watch') }
-    if ($Background) { $start.ArgumentList.Add('--background') }
-    if ($Attach) {
-        if (-not $StateDirectory) { throw 'Attach requires an explicit isolated StateDirectory.' }
-        $start.ArgumentList.Add('--attach')
-    }
-    if ($StateDirectory) { $start.ArgumentList.Add('--state'); $start.ArgumentList.Add([IO.Path]::GetFullPath($StateDirectory)) }
-    if ($GameRoot) {
-        if (-not $StateDirectory) { throw 'Native preview requires an explicit isolated StateDirectory.' }
-        $start.ArgumentList.Add('--agent')
-        $start.ArgumentList.Add('--game'); $start.ArgumentList.Add((Resolve-Path -LiteralPath $GameRoot).Path)
-        $start.ArgumentList.Add('--page'); $start.ArgumentList.Add($Page)
-        $start.ArgumentList.Add('--width'); $start.ArgumentList.Add($Width.ToString([Globalization.CultureInfo]::InvariantCulture))
-        $start.ArgumentList.Add('--height'); $start.ArgumentList.Add($Height.ToString([Globalization.CultureInfo]::InvariantCulture))
-    }
-    elseif ($PSBoundParameters.ContainsKey('Page')) {
-        $start.ArgumentList.Add('--page'); $start.ArgumentList.Add($Page)
-        $start.ArgumentList.Add('--width'); $start.ArgumentList.Add($Width.ToString([Globalization.CultureInfo]::InvariantCulture))
-        $start.ArgumentList.Add('--height'); $start.ArgumentList.Add($Height.ToString([Globalization.CultureInfo]::InvariantCulture))
-    }
-    if ($Writable) { $start.ArgumentList.Add('--writable') }
+    if ($Documents) { $options.Documents = (Resolve-Path -LiteralPath $Documents).Path }
+    if ($GameRoot) { $options.GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path }
+    foreach ($argument in (New-UiKitToolsArguments @options)) { $start.ArgumentList.Add($argument) }
     $process = [System.Diagnostics.Process]::Start($start)
     [pscustomobject]@{
         Process = $process

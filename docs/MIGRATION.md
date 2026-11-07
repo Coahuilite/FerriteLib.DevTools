@@ -59,10 +59,10 @@
 
 ## 旧根改动边界
 
-README 增加迁移入口并完整保留原文作历史；当前 Tools build/启动、两个 stage 脚本和客户端均只转发新实现。旧 Source、About、LoadFolders、gitignore、个人配置、Git 与 fixed 不改。旧输出继续保留，当前新产物只放新根 dist。
+迁移时 README 增加入口并完整保留原文作历史；Tools build/启动、两个 stage 脚本和客户端均只转发新实现，旧 Source、About、LoadFolders、gitignore、个人配置、Git 与 fixed 当时未改。四个已迁入的 Tools 项目旧源码经核与本根实际源码逐字节一致，已在本轮整理中移入待删除区，不再作为当前源码保留；原 demo 自身源码、历史检查、fixed、个人配置和旧包入口保持。当前新产物只放新根 dist。
 
 ## 打包输出位置合同已变更
 
-旧 stage-tools／stage-workbench 保留参数名、含义及传入值，通过 PSBoundParameters 原样交新根实现。合法 StageDirectory 已从旧 demo/dist 改为新 ferritelib_uikit_tools/dist 下尚不存在的目录；不再兼容旧输出路径。旧路径明确报迁移原因及新根用法，不静默重写；任意根拒绝，已有 stage 不覆盖。旧源、旧 fixed 和旧包启动方式保持，不在旧 dist 生成新包。
+旧 stage-tools／stage-workbench 保留参数名、含义及传入值，通过 PSBoundParameters 原样交新根实现。合法 StageDirectory 已从旧 demo/dist 改为新 ferritelib_uikit_tools/dist 下尚不存在的目录；不再兼容旧输出路径。旧路径明确报迁移原因及新根用法，不静默重写；任意根拒绝，已有 stage 不覆盖。原 demo 自身源码、旧 fixed 和旧包启动方式保持，不在旧 dist 生成新包。
 
 从新根调用 `./scripts/stage-tools.ps1 -StageDirectory "$PWD/dist/fixed/new-name"`，或从旧 demo 根调用 `./scripts/stage-tools.ps1 -StageDirectory ../ferritelib_uikit_tools/dist/fixed/new-name`，其余原有配对参数不变；stage-workbench 使用同一输出根规则。

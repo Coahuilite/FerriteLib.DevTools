@@ -10,11 +10,13 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7; Windows PowerShell 5 is not supported.' }
 $root = Split-Path -Parent $PSScriptRoot
+Import-Module (Join-Path $PSScriptRoot 'Tools.BuildSupport.psm1')
 $neutral = (Resolve-Path -LiteralPath $FerriteLibNeutral).Path
 Push-Location $root
 try {
-    dotnet build Source/FerriteLib.UiKit.Tools.Headless/FerriteLib.UiKit.Tools.Headless.csproj -c $Configuration "-p:ToolsProfile=$ToolsProfile" "-p:FerriteLibInput=$neutral" --nologo -v:minimal
-    if ($LASTEXITCODE -ne 0) { throw 'Headless product build failed.' }
+    Invoke-ToolsBuild -Product Headless -Arguments @(
+        'build','Source/FerriteLib.UiKit.Tools.Headless/FerriteLib.UiKit.Tools.Headless.csproj','-c',$Configuration,
+        "-p:ToolsProfile=$ToolsProfile", "-p:FerriteLibInput=$neutral", '--nologo', '-v:minimal')
     if ($FerriteLibNative) {
         $native = (Resolve-Path -LiteralPath $FerriteLibNative).Path
         $game = (Resolve-Path -LiteralPath $RimWorld17Dir).Path
@@ -22,8 +24,10 @@ try {
         foreach ($product in @('Native17','Game17')) {
             [string[]] $outputArguments = @()
             if ($product -eq 'Native17' -and $NativeOutputDirectory) { $outputArguments = @("-p:OutputPath=$([IO.Path]::GetFullPath($NativeOutputDirectory))/") }
-            dotnet build "Source/FerriteLib.UiKit.Tools.$product/FerriteLib.UiKit.Tools.$product.csproj" -c $Configuration "-p:ToolsProfile=$ToolsProfile" "-p:FerriteLibInput=$native" "-p:ToolsInput=$tools" "-p:RimWorld17Dir=$game" @outputArguments --nologo -v:minimal
-            if ($LASTEXITCODE -ne 0) { throw "$product product build failed." }
+            Invoke-ToolsBuild -Product $product -Arguments (@(
+                'build', "Source/FerriteLib.UiKit.Tools.$product/FerriteLib.UiKit.Tools.$product.csproj", '-c', $Configuration,
+                "-p:ToolsProfile=$ToolsProfile", "-p:FerriteLibInput=$native", "-p:ToolsInput=$tools", "-p:RimWorld17Dir=$game",
+                '--nologo', '-v:minimal') + $outputArguments)
         }
     }
 } finally { Pop-Location }

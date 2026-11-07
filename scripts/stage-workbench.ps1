@@ -13,10 +13,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7.' }
 $root = Split-Path -Parent $PSScriptRoot
-$stage = [IO.Path]::GetFullPath($StageDirectory)
-$dist = [IO.Path]::GetFullPath((Join-Path $root 'dist')) + [IO.Path]::DirectorySeparatorChar
-if (-not $stage.StartsWith($dist,[StringComparison]::OrdinalIgnoreCase)) { throw 'StageDirectory must be under this Tools dist.' }
-if (Test-Path -LiteralPath $stage) { throw 'A fixed workbench is immutable; choose a new directory.' }
+Import-Module (Join-Path $PSScriptRoot 'Tools.BuildSupport.psm1')
+$stage = Resolve-ToolsStageDirectory -Root $root -StageDirectory $StageDirectory -Workbench
 $profiles = [ordered]@{}
 $inputs = @()
 New-Item -ItemType Directory -Path $stage,(Join-Path $stage 'sources') | Out-Null
@@ -84,11 +82,7 @@ if ($authorIdentity.ContainsKey('assembly')) {
     })
     if (-not ($profiles.Legacy08.registrations | Where-Object type -EQ $AuthorRegistrationType)) { throw 'Requested author registration is absent from the complete candidate.' }
 }
-foreach ($file in @('USE.md','PROTOCOL.md','CAPABILITIES.md','EXPANSION-PLAN.md','VIRTUAL-STAGE.md')) {
-    Copy-Item -LiteralPath (Join-Path $root "docs/$file") -Destination (Join-Path $stage $file)
-}
-Copy-Item -LiteralPath (Join-Path $root 'tools/UiKitTools.Client.psm1') -Destination $stage
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE'),(Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $stage
+Copy-ToolsCompanionFiles -Root $root -Stage $stage
 Copy-Item -LiteralPath (Join-Path $root 'scripts/Start-UiKitWorkbench.ps1') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $CurrentToolsRoot 'source-form.zip') -Destination (Join-Path $stage 'sources/Tools-source.zip')
 if ($EvidenceFiles.Count -gt 0) {

@@ -1,10 +1,10 @@
-# 下一步能力扩展：只规划
+# 虚拟舞台先实施，其余能力扩展保留规划
 
-当前停点是 Tools/agent/headless 和准确本机 1.7 纵切。下列主题需要单独授权、独立价值判断和固定输入，不随本轮可用性自动实施。
+当前已交付 Tools/agent/headless 和本机 1.7 纵切。虚拟舞台及双工具边界已获准，按现行规格开发；后续 range、拖放、序列等主题仍只规划，不随舞台自动实施。
 
 ## 优先：完整虚拟游戏舞台
 
-已确认需求与最小后续执行方案见 [VIRTUAL-STAGE](VIRTUAL-STAGE.md)。本轮未实施；迁移和本地提交优先。下列较早扩展主题保留，不覆盖舞台优先级。
+已采用规格与依赖见 [VIRTUAL-STAGE](VIRTUAL-STAGE.md)。迁移已经完成；先消除小构建号锁定、明确独立交付，再完成一个完整同源窗口纵切和性能轮。下列扩展不抢占舞台优先级。
 
 ## range 命中区与行程分离
 
@@ -28,4 +28,4 @@ Component/Window/Settings 之外的 Gizmo、ITab 等，要先取得对应真实�
 
 ## 独立视觉的长期方向
 
-若固定build薄桥成立，推荐向游戏作者请求窄公开 UI session/feature API，以减少 internal 维护；若不能脱离游戏业务，保留判别失败与headless可用部分，再由CO/PM选择。不同renderer近似图不作为本路线替代交付。
+若跟随当前 1.7 的薄桥成立，推荐向游戏作者请求窄公开 UI session/feature API，以减少 internal 维护；若不能脱离游戏业务，保留判别失败与headless可用部分，再由CO/PM选择。不同renderer近似图不作为本路线替代交付。

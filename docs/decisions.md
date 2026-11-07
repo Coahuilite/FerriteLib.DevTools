@@ -1,5 +1,11 @@
 # Tools implementation decisions
 
+## Adopted product boundary and 1.7 policy (2026-11-06)
+
+Keep one repository with two independently buildable/installable deliverables: the offline workbench and the in-game developer tool. Share selection, observation, actions, document locations and transport contracts; keep virtual-stage hosting out of the in-game startup chain. This avoids divergent inspection semantics while allowing either tool to be used alone. Full split packaging remains to be implemented.
+
+Target RimWorld 1.7 and follow its current APIs/namespaces. Do not reject an otherwise compatible installation solely because a game build/revision/MVID differs from a frozen list. The bridge still checks actual required capabilities/resources, and session identities still prevent attaching to the wrong process. Replace the current exact-build gate in implementation; historical fixed-input evidence retains its original identity. [Specification](specification.md) and [virtual stage](VIRTUAL-STAGE.md) own these requirements.
+
 ## Workflow before chrome
 
 The primary content is the selected consumer and its current nodes. The secondary content is state, layout provenance and the last bounded result. Version and source details are tertiary. The primary action is **Read target**; sampling, outline, reload and export are explicit secondary actions. Closing a target retains that identity and shows Closed, rather than selecting another consumer.
@@ -16,7 +22,7 @@ Topic → recreate a demo or build a reusable developer tool → choose one Tool
 
 ## Visual capability
 
-Topic → public-only host, fixed-build local bridge, or approximate renderer → adopt the fixed-build local bridge for exact 1.7.5000 rev1275 → use the existing game ImGui/font/editor chain in a separate Tools process. The bridge is optional and does not enter FL or US. A changed build/resources is Unsupported. No broad Bootstrap, game World/Map/Config/Saves, copied renderer or bundled game assets. Native capability is decided by actual render and interaction, independently of headless state evidence.
+The original implementation selected a fixed-build local bridge rather than an approximate renderer. The current direction retains the game's ImGui/font/editor chain in a separate Tools process while following 1.7 APIs under the policy above. The bridge is optional and does not enter FL or US. Actual incompatible interfaces/resources are Unsupported; a changed build number alone is not. No broad Bootstrap, game World/Map/Config/Saves, copied renderer or bundled game assets. Native capability is decided by actual render and interaction, independently of headless state evidence.
 
 
 ## p5 original-window cost and owner preparation

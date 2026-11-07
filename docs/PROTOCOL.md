@@ -1,5 +1,7 @@
 # 工作台 JSON-RPC v1
 
+本页描述当前已实现协议；产品合同见[规格](specification.md)。新舞台能力尚未加入：后续须明确区分目标视口、有效游戏 UI 缩放与观看变换，并可关联图像／语义／geometry来源。不得把现有 viewport/read/resize 静默改成虚拟分辨率，或把 frame/export 的 backbuffer 改成无工具视口；增量能力名与参数随实际实现更新本页。
+
 同一协议支持原stdio和可选当前用户named-pipe。每行一个JSON-RPC 2.0 envelope；stdio stdout仅协议，日志走stderr。接收线程只入队，原UI owner串行Pump。无TCP／远端服务／daemon。
 
 ## 发现与单外部写资格

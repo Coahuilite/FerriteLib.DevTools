@@ -29,18 +29,18 @@ if ($Attach -and -not $StateDirectory) { throw 'Attach requires an isolated Stat
 if ($Watch -and -not $AuthorDirectory) { throw 'Watch requires an explicit editable AuthorDirectory.' }
 $server = Join-Path $root $(if ($Backend -eq 'Native') { $selected.nativeServer } else { $selected.headlessServer })
 $carrier = Join-Path $root $(if ($Backend -eq 'Native') { $selected.nativeCarrier } else { $selected.neutralCarrier })
-$arguments = [Collections.Generic.List[string]]::new()
-foreach ($value in @($server,'--fl',$carrier,'--page',$(if ($Page) {$Page} else {$selected.defaultPage}),
-    '--language',$Language,'--width',$Width.ToString(),'--height',$Height.ToString())) { $arguments.Add($value) }
-foreach ($registration in $selected.registrations) {
-    $arguments.Add('--registration')
-    $arguments.Add((Join-Path $root $registration.assembly) + '::' + $registration.type)
+# Both the source checkout and the staged package carry the same argument helper.
+$moduleRoot = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'UiKitTools.Arguments.psm1')) { $PSScriptRoot } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'tools' }
+Import-Module (Join-Path $moduleRoot 'UiKitTools.Arguments.psm1')
+$options = @{
+    ServerDll = $server; FerriteLibDll = $carrier
+    Registration = @($selected.registrations | ForEach-Object { (Join-Path $root $_.assembly) + '::' + $_.type })
+    Page = $(if ($Page) { $Page } else { $selected.defaultPage })
+    Language = $Language; Width = $Width; Height = $Height; IncludeViewport = $true
+    StateDirectory = $StateDirectory; AuthorDirectory = $AuthorDirectory
+    Watch = $Watch; Attach = $Attach; Agent = $Agent; Writable = $Writable; Background = $Background
 }
-if ($Backend -eq 'Native') { $arguments.Add('--game'); $arguments.Add((Resolve-Path -LiteralPath $GameRoot).Path) }
-if ($StateDirectory) { $arguments.Add('--state'); $arguments.Add([IO.Path]::GetFullPath($StateDirectory)) }
-if ($AuthorDirectory) { $arguments.Add('--author-directory'); $arguments.Add([IO.Path]::GetFullPath($AuthorDirectory)) }
-foreach ($flag in @(@($Watch,'--watch'),@($Attach,'--attach'),@($Agent,'--agent'),@($Writable,'--writable'),@($Background,'--background'))) {
-    if ($flag[0]) { $arguments.Add($flag[1]) }
-}
+if ($Backend -eq 'Native') { $options.GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path }
+$arguments = @(New-UiKitToolsArguments @options)
 & dotnet @arguments
 exit $LASTEXITCODE
