@@ -1,9 +1,32 @@
 # FerriteLib.UiKit.Tools 工程规则
 
-- 本目录是唯一活动 Tools 源根。保留四程序集及现有注册、参数和版本门；FL 是唯一 Host/Session/布局/核心 owner，US 保有业务与 Kernel 诊断。
-- 修改前读相关源、调用者、文档与已有改动。只用 pwsh 7；不新增单测、case 或等价 probe/runner，可运行已有检查与实际产品路径。
+## 工作入口
+
+- 当前任务与状态：本次派发确定权限；[实现状态](docs/CAPABILITIES.md)记录能力及未验。本仓库未设单独 START／TODO。
+- 稳定合同：[产品规格](docs/specification.md)及下方工程规则。
+- 记忆与 LESSONS：仓库未设常驻 MEMORY.md／TODO.md／LESSONS.md，不为凑齐新建；读取任务提供的适用经验，确有需要时使用这些固定 basename。
+- 验证：[依赖与宿主检查](docs/DEPENDENCIES.md)，按受影响路径和实际授权选择。
+
+先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。
+
+## 工具职责与适配边界
+
+- 本目录是唯一活动 Tools 源根，一仓库维护脱机工作台和游戏内开发工具两个独立交付方向，共享检查／语义／协议核心。保护已有合法注册、参数和调用条件，不把当前程序集数量当永久架构要求。已实现与尚缺能力只在 [CAPABILITIES](docs/CAPABILITIES.md)维护。
+- FL 是唯一 Host／Session／绑定／布局／执行资格 owner；Tools 持面板、快捷键、协议和预览宿主，不另建事实树或 renderer。消费者保业务；US Kernel 诊断和 Pawn 屏幕标记不是 UiKit 调试工具的迁出对象。
+- 新原生开发跟随 RimWorld 1.7 的实际接口，不把小构建号／游戏 MVID 白名单固化为支持合同；旧精确版本门的更换按获准实现任务推进，不因本规则已修订便声称已经替换。FL API 范围、能力门及会话身份检查仍须保留；Legacy08／Current09 隔离，一个进程只加载一个 FL 代际。
+
+## 同源预览与人机操作
+
+- 人类检查器和 agent 读取同一个 Host 的有界事实；读取不推进／prepare／写值。操作经原 owner，一次尝试后读回；超时查原 requestId，不换 ID 重放或自动改投当前目标。具体合同见 [PROTOCOL](docs/PROTOCOL.md)。
+- 作者布局／style 热改经原解析和事务，错误保 last-good；保留兼容节点的草稿、展开与滚动，移除节点按原寿命失效。C# 改动仍需重建；不因工具具备热改能力而取得任意文件写权。
+- 舞台开发必须接完整同源游戏窗口：工具区在游戏视口之外，目标分辨率、游戏 UI 缩放、观看缩放分开。工具区开合不能改变被测布局预算；描边取实际 arrangement／clip，不能重画一套猜测的页面。完整合同见 [VIRTUAL-STAGE](docs/VIRTUAL-STAGE.md)，不在本文件抄具体尺寸和当前进度。
+- Headless 只证明其结构／状态，原生预览只证明实际执行的绘制／交互，游戏内结果才覆盖对应宿主。准确 1.6、物理输入／IME与游戏生命周期分别验收。性能报告区分目标 UI、采集／通信／合成成本，RPC 往返不作 FPS 或 Kernel 成本。
+
+## 执行、验证与交付
+
+- 修改前读相关源、调用者、文档与已有改动；读取任务所提供的相关经验，仓库内有 `LESSONS.md` 时按需读取，不依赖未分发的私有管理路径。各事实只由负责它的来源持有；现有记录足够接续时直接引用，不因换会话复制账本。只用 pwsh 7，含子进程不得调用 Windows PowerShell 5.x；不新增单测、case 或等价 probe/runner，可运行已有检查与实际产品路径。
 - 不启动游戏、触及真实 Config/Saves、安装、占用前台或鼠标。隐藏预览须显式 Background、独立 state，并证明无激活；物理输入需要另行授权。
 - 所有构建、包、本机依赖、运行证据留 ignored dist/ 或仓外；公开源不含绝对个人路径、邮箱、密钥、日志、游戏 DLL/字体/shader/反编译源码或外部私有 fixed。依赖显式传参，不隐式绑定旧 demo 源。
 - 不清理历史、fixed 或他人工作。Git 写入、身份和本地提交由明确授权的唯一 index owner 负责；发布、remote/push/tag/release 独立授权。
 - 发布审查复用 scripts/privacy-audit.ps1：候选文件先审，暂存后用 -Staged，提交后 -FullHistory；没有历史豁免或占位 worker 身份。原件证据与正式协作报告不进入源码。
-- 当前虚拟舞台仅在 docs/VIRTUAL-STAGE.md 记录；不将未来能力写成已实现。准确 1.6、物理输入/IME 与游戏 wrapper 验收分开保持。
+- 现行合同从 [specification](docs/specification.md)进入，实现与待验由 [CAPABILITIES](docs/CAPABILITIES.md)持有。验证选受影响的宿主／profile／文档事务或包装路径，复用有效结果，不因接手或文档变更重跑全部烟测；不修改失败夹具、预期或阈值来掩盖未满足的合同。
