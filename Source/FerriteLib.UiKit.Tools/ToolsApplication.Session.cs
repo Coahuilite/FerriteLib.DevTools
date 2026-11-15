@@ -41,7 +41,9 @@ public sealed partial class ToolsApplication
 
     private static bool IndependentRead(string method) => method is "tools/info" or "hosts/list" or "hosts/read"
         or "workspace/state" or "documents/list" or "documents/status" or "documents/location" or "samples/state"
-        or "requests/result" or "frame/state" or "viewport/read" or "session/claim" or "session/release" or "previews/list" or "instruments/read";
+        or "requests/result" or "frame/state" or "viewport/read" or "stage/read" or "stage/export-state"
+        or "session/claim" or "session/release" or "previews/list" or "instruments/read" or "documents/measure/read"
+        or "targets/hit-test" or "stage/hit-test" or "stage/editor";
 
     private void VerifySession(JsonElement p)
     {

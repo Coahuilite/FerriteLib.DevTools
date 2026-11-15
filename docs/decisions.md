@@ -2,9 +2,19 @@
 
 ## Adopted product boundary and 1.7 policy (2026-11-06)
 
-Keep one repository with two independently buildable/installable deliverables: the offline workbench and the in-game developer tool. Share selection, observation, actions, document locations and transport contracts; keep virtual-stage hosting out of the in-game startup chain. This avoids divergent inspection semantics while allowing either tool to be used alone. Full split packaging remains to be implemented.
+Keep one repository with two independently buildable/installable deliverables: the offline workbench and the in-game developer tool. Share selection, observation, actions, document locations and transport contracts; keep virtual-stage hosting out of the in-game startup chain. Build/stage now select Offline or Game17; the original All route remains available.
 
-Target RimWorld 1.7 and follow its current APIs/namespaces. Do not reject an otherwise compatible installation solely because a game build/revision/MVID differs from a frozen list. The bridge still checks actual required capabilities/resources, and session identities still prevent attaching to the wrong process. Replace the current exact-build gate in implementation; historical fixed-input evidence retains its original identity. [Specification](specification.md) and [virtual stage](VIRTUAL-STAGE.md) own these requirements.
+Target RimWorld 1.7 and follow its current APIs/namespaces. Do not reject an otherwise compatible installation solely because a game build/revision/MVID differs from a frozen list. The bridge records the selected actual modules and rejects mixed loaded identities; required interfaces/resources and FL capabilities remain gates. Historical fixed-input evidence retains its original identity. [Specification](specification.md) and [virtual stage](VIRTUAL-STAGE.md) own these requirements.
+
+## Virtual target versus desktop (2026-11-07)
+
+Use the game's existing active RenderTexture path, original ImGui backend and CameraTextureBaker for the target. Compose that texture into the desktop with a separate Fit/1:1/pan mapping. The target uses the current ResolutionUtility/Prefs UI-scale rule in isolated runtime state; never call display-mode or Prefs save APIs. Restore desktop GUI/screen state without flipping the game's UI-scale cache every pass. Existing v1 viewport/backbuffer methods keep their meanings; stage methods are additive.
+
+Clean export does not clear and reselect a node: doing so could acquire a replacement mount under the same key. The explicit shell-v1 build now scopes FL's SuppressSelectionOutline around the original clean draw; Tools-owned diagnostic overlay is independently restored through SetInstruments. Old page-only builds retain Unsupported for annotated clean export. The complete US window and its original sizing policy are author inputs, not Tools-owned chrome.
+
+## Explicit shell capability (2026-11-07)
+
+Select ToolsWindowShell=true / -WindowShell with the advertised FL09 carrier pair in an independent build root. Default p2/Legacy08 builds keep their old conditions. This is a compile-time capability plus an exact interface-version gate, not a second-carrier fallback or automatic old-carrier negotiation. A non-null UiPreviewInstance.WindowShell selects one shell.Draw; the page-only branch remains unchanged. The shell/Host closes before its borrowed execution, and terminal failure notices retain their preview resources until shell close.
 
 ## Workflow before chrome
 

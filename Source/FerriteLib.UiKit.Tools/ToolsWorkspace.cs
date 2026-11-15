@@ -15,6 +15,7 @@ public sealed partial class ToolsWorkspace : IDisposable
     private readonly BoundedResults<UiHostObservation> readings = new(16);
     private UiHostDiscovery? discovery;
     private UiHostObservation? reading;
+    private string readingContext = "";
     private string selectedNode = "";
     private bool disposed;
     private readonly Dictionary<int, string> targetNames = new();
@@ -52,7 +53,7 @@ public sealed partial class ToolsWorkspace : IDisposable
     public string ReadingSummary => reading == null ? "NotSampled — select Read target."
         : reading.Status + " · frame " + reading.Frame + " · definition " + reading.Definition
           + " · " + reading.Nodes.Count + " nodes" + (reading.Truncated ? " · truncated" : "")
-          + (reading.Reason.Length > 0 ? "\n" + reading.Reason : "");
+          + (reading.Reason.Length > 0 ? "\n" + reading.Reason : "") + "\n" + readingContext;
     public string ResultSummary => readings.Count + " / " + readings.Capacity
         + " reads · " + readings.Evicted + " evicted; " + captures.Count + " / " + captures.Capacity
         + " captures · " + captures.Evicted + " evicted";
@@ -67,7 +68,7 @@ public sealed partial class ToolsWorkspace : IDisposable
             UiToolSelection? selection = ReadHighlight();
             string Rect(UiLayoutRect? rect) => rect is UiLayoutRect r ? $"{r.X:0.##},{r.Y:0.##} · {r.Width:0.##} × {r.Height:0.##}" : "未采样";
             return selection == null ? "尚未选节点" : selection.Status + "\n实际窗口框：" + Rect(selection.Window)
-                + "\n实际 clip：" + Rect(selection.Clip);
+                + "\n实际 clip：" + Rect(selection.Clip) + "\n空间：logical Host-window（原 draw walk）";
         }
     }
     public string LayoutDetails
@@ -92,6 +93,7 @@ public sealed partial class ToolsWorkspace : IDisposable
             text.Append("\n\n排列 · ").Append(geometry?.Status.ToString() ?? reading!.Status.ToString())
                 .Append(" · pass ").Append(Value("layout-frame"));
             text.Append("\n尺寸：").Append(Rect("geometry"));
+            if (geometry != null) text.Append("\n来源／空间：").Append(geometry.Source);
             if (Value("computed.measure-width").Length > 0) text.Append("\n测量宽度：").Append(Value("computed.measure-width"));
             if (Value("scroll-content").Length > 0) text.Append("\nScroll 内容：").Append(Rect("scroll-content"));
             if (Value("computed.scroll-position").Length > 0) text.Append("\nScroll 位置：").Append(Value("computed.scroll-position"));
@@ -151,6 +153,13 @@ public sealed partial class ToolsWorkspace : IDisposable
         SourceSummary = "";
         reading = null;
         costSample = null; costHost = null; costRequest = null;
+        ownerStats = null; ownerStatsHost = null;
+        // Keep provenance with the selected identity, including after a Tools-owned preview closes.
+        ownerStatsTarget = IsOwnedPreview?.Invoke(host) == true ? "tools-owned-preview" : "external-live-host";
+        ownerStatsRequest = null; OwnerStatsSummary = "Host计时未读取 · 调用/event统计，不是FPS";
+#if FER_OWNER_SAMPLING
+        retiredStatsConnection = null;
+#endif
         nodes.Clear();
         RebuildTargets();
         Notice = "";
@@ -162,12 +171,29 @@ public sealed partial class ToolsWorkspace : IDisposable
     {
         RequireActive();
         if (!SelectedHost.HasValue) throw new InvalidOperationException("Select a target first.");
-        reading = UiHost.ObserveLiveHost(SelectedHost.Value, new UiObservationBudget(128, 16, 1024, 64), subtree);
-        ShowReading(reading);
+        var budget = new UiObservationBudget(128, 16, 1024, 64);
+        reading = UiHost.ObserveLiveHost(SelectedHost.Value, budget, subtree);
+        ShowReading(reading, subtree, budget);
         return reading;
     }
 
-    private void ShowReading(UiHostObservation current)
+    internal static string ReadingFeedback(UiHostObservation current, string? subtree, UiObservationBudget budget)
+    {
+        string context = $"Host {current.Host} · node {(string.IsNullOrEmpty(subtree) ? "(root)" : subtree)} · budget {budget.Nodes}/{budget.Depth}/{budget.Text}/{budget.Items}";
+        string next = current.Status switch
+        {
+            UiObservationStatus.NotFound when current.Reason == "no-live-host-with-identity" => "该身份没有活 Host；保留身份，不自动改投。",
+            UiObservationStatus.NotFound => "本次查询未找到；核对完整 key／scope 和原 reason，不能据此判断隐藏、移除或 Host 关闭。",
+            UiObservationStatus.Stale or UiObservationStatus.NotSampled => "当前事实未就绪；核原 reason，读取不推进／prepare，不保证多等几帧恢复。",
+            UiObservationStatus.Unsupported => "原 owner 不支持该观察；核构建能力及当前宿主／Host 条件。",
+            UiObservationStatus.Failed => "原观察失败；保原 reason，不自动重试或更换目标。",
+            _ => ""
+        };
+        if (current.Truncated) next += " 结果已截断；从刚返回的父节点完整 key 缩小子树再读，未列出不表示不存在。";
+        return context + (next.Length == 0 ? "" : "\n" + next.Trim());
+    }
+
+    private void ShowReading(UiHostObservation current, string? subtree, UiObservationBudget budget)
     {
         reading = current;
         readings.Add(current);
@@ -175,7 +201,9 @@ public sealed partial class ToolsWorkspace : IDisposable
         foreach (UiObservedNode node in reading.Nodes)
             nodes.Add(new UiTreeRow(node.Key, node.Depth, NodeCaption(node),
                 selected: node.Key == selectedNode));
-        Notice = reading.Status == UiObservationStatus.NotFound ? "目标已关闭，请显式选择其他消费者。" : "";
+        readingContext = ReadingFeedback(current, subtree, budget);
+        Notice = current.Status != UiObservationStatus.Sampled || current.Truncated
+            ? current.Status + " · " + current.Reason + "\n" + readingContext : "";
         RefreshSource();
         Notify();
     }
@@ -183,12 +211,12 @@ public sealed partial class ToolsWorkspace : IDisposable
     public void SelectNode(string key)
     {
         RequireActive();
-        selectedNode = key;
         if (!SelectedHost.HasValue) throw new InvalidOperationException("Select and read a target first.");
         if (selfHosts.Contains(SelectedHost.Value)) throw new InvalidOperationException("Tools self-inspection does not highlight its own controls.");
         connection ??= UiHost.ConnectLiveTools(SelectedHost.Value, ToolsCompatibility.Minimum, ToolsCompatibility.Maximum);
-        connection.SelectNode(null);
-        connection.SelectNode(key);
+        UiToolSelection? prior = connection.ReadSelection();
+        if (prior?.Node != key || prior.Status == "removed-or-replaced") connection.SelectNode(key);
+        selectedNode = key;
         if (reading != null)
         {
             nodes.Clear();
@@ -248,8 +276,8 @@ public sealed partial class ToolsWorkspace : IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        StopTargetWork();
         disposed = true;
-        Changed = null;
+        try { StopTargetWork(); }
+        finally { Changed = null; TargetSelected = null; SourceExplanation = null; ReloadAuthor = null; IsOwnedPreview = null; }
     }
 }

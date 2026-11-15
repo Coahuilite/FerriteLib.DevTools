@@ -24,13 +24,14 @@ foreach ($row in @(@('Legacy08',$LegacyToolsRoot,$LegacyFlRoot),@('Current09',$C
     $fl = (Resolve-Path -LiteralPath $fl).Path
     $toolIdentity = Get-Content -LiteralPath (Join-Path $tools 'identity.json') -Raw | ConvertFrom-Json -AsHashtable
     $flIdentity = Get-Content -LiteralPath (Join-Path $fl 'IDENTITY.json') -Raw | ConvertFrom-Json -AsHashtable
-    if ($toolIdentity.profile -ne $name -or $flIdentity.profile -ne $name -or $flIdentity.nativeBuild -ne '1.7.5000 rev1275') {
-        throw "Profile/build mismatch: $name"
+    if ($toolIdentity.profile -ne $name -or $flIdentity.profile -ne $name) {
+        throw "Profile mismatch: $name"
     }
     if ($toolIdentity.ferriteLibNative -ne (Join-Path $fl 'native17/FerriteLib.UiKit.dll') -or
         $toolIdentity.ferriteLibNeutral -ne (Join-Path $fl 'neutral/FerriteLib.UiKit.dll')) { throw 'Tools was not staged against this fixed FL pair.' }
     foreach ($product in @('headless','native17','FerriteLibUiKitTools')) {
         $source = Join-Path $tools $product
+        if ($product -eq 'FerriteLibUiKitTools' -and -not (Test-Path -LiteralPath $source)) { continue } # Offline-only stage.
         $destination = Join-Path $stage "$name/Tools/$product"
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath $source -Destination $destination -Recurse
@@ -95,7 +96,7 @@ if ($EvidenceFiles.Count -gt 0) {
         Copy-Item -LiteralPath $sourceFile.FullName -Destination $destinationFile
     }
 }
-[ordered]@{product='FerriteLib UiKit Offline Workbench';nativeBuild='1.7.5000 rev1275';profiles=$profiles} |
+[ordered]@{product='FerriteLib UiKit Offline Workbench';nativeBuild='1.7/current-local-interfaces';profiles=$profiles} |
     ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stage 'workbench.json') -Encoding utf8
 [ordered]@{product='FerriteLib UiKit Offline Workbench';localOnly=$true;gameAssetsIncluded=$false;
     inputs=$inputs;authorProvider=$author;authorIdentity=$authorIdentity;createdAt=[datetime]::Now.ToString('o')} |

@@ -15,7 +15,7 @@ public sealed partial class ToolsWorkspace
             JsonSerializer.Serialize(file, new { product = "FerriteLib UiKit Tools", ferriteLib = typeof(UiHost).Assembly.FullName,
                 module = typeof(UiHost).Assembly.ManifestModule.ModuleVersionId, selectedHost = SelectedHost,
                 readings = Readings, captures = Captures, requests = Requests, sampling = SamplingState, sampleReports = SampleReports,
-                originalWindowCost = CostSample }, RpcJson.Options);
+                originalWindowCost = CostSample, genericOwnerTiming = OwnerStats }, RpcJson.Options);
         Report("已导出 " + Path.GetFileName(fullPath));
         return fullPath;
     }

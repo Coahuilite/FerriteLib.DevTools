@@ -8,7 +8,7 @@ namespace FerriteLib.UiKit.Tools;
 public sealed partial class ToolsWorkspace
 {
     private readonly bool nativeSampling;
-    private readonly BoundedResults<JsonElement> sampleReports = new(4);
+    private readonly BoundedResults<CompletedSample> sampleReports = new(4);
     private RunningSample? sample;
     private bool outline;
     private bool closedReported;
@@ -16,7 +16,9 @@ public sealed partial class ToolsWorkspace
 
     public ToolsWorkspace(bool nativeSampling = false) { this.nativeSampling = nativeSampling; }
     public bool Outline => outline;
-    public JsonElement[] SampleReports => sampleReports.Snapshot();
+    // Projection happens only on an explicit report read/export, never for each owner pass or at
+    // completion. Cache the immutable JSON for repeat readers; the public/wire shape is unchanged.
+    public JsonElement[] SampleReports => sampleReports.Snapshot().Select(report => report.Read()).ToArray();
     public object SamplingState => new { mode = nativeSampling ? "native-completed-pass" : "headless-structural-state",
         requested = sample?.Requested ?? 0, completed = sample?.Passes.Count ?? 0, active = sample != null,
         outline, reports = sampleReports.Count, evicted = sampleReports.Evicted };
@@ -72,7 +74,7 @@ public sealed partial class ToolsWorkspace
         if (diagnostics.Geometry is UiDevGeometrySnapshot geometry && geometry.Pass != sample.LastPass)
         {
             sample.LastPass = geometry.Pass;
-            sample.Passes.Add(JsonSerializer.SerializeToElement(new { geometryPass = geometry.Pass, diagnostics }, RpcJson.Options));
+            sample.Passes.Add(new { geometryPass = geometry.Pass, diagnostics });
             SampleProgress();
         }
     }
@@ -85,7 +87,7 @@ public sealed partial class ToolsWorkspace
         if (observation.Status == UiObservationStatus.NotFound) { FinishSample("target-closed"); return; }
         if (observation.Frame == sample.LastPass) return;
         sample.LastPass = observation.Frame;
-        sample.Passes.Add(JsonSerializer.SerializeToElement(new { structuralObservation = observation, nativeGeometry = "Unsupported" }, RpcJson.Options));
+        sample.Passes.Add(new { structuralObservation = observation, nativeGeometry = "Unsupported" });
         SampleProgress();
     }
 
@@ -102,8 +104,8 @@ public sealed partial class ToolsWorkspace
         RunningSample done = sample;
         sample = null;
         string status = done.Passes.Count == done.Requested ? "Completed" : done.Passes.Count > 0 ? "Partial" : "NotSampled";
-        sampleReports.Add(JsonSerializer.SerializeToElement(new { done.Host, done.Mode, done.StartedAtUtc,
-            done.Requested, completed = done.Passes.Count, status, reason, passes = done.Passes }, RpcJson.Options));
+        sampleReports.Add(new CompletedSample(new { done.Host, done.Mode, done.StartedAtUtc,
+            done.Requested, completed = done.Passes.Count, status, reason, passes = Array.AsReadOnly(done.Passes.ToArray()) }));
         SampleDetails = status + " · Host " + done.Host + " · " + done.Mode + "\n"
             + done.Passes.Count + " / " + done.Requested + " completed · last source pass " + done.LastPass + "\n" + reason;
         if (nativeSampling && connection is { IsClosed: false }) connection.SetInstruments(geometry: false, overlay: outline, timing: false);
@@ -120,6 +122,24 @@ public sealed partial class ToolsWorkspace
         internal DateTime StartedAtUtc { get; } = DateTime.UtcNow;
         internal long Deadline { get; } = Stopwatch.GetTimestamp() + 10 * Stopwatch.Frequency;
         internal long LastPass { get; set; }
-        internal List<JsonElement> Passes { get; } = new(32);
+        // These are original detached diagnostics/observations, not Host, node or model references.
+        // They stay private until serialized; no mutable list/tree escapes to a caller.
+        internal List<object> Passes { get; } = new(32);
+    }
+
+    private sealed class CompletedSample
+    {
+        private object? snapshot;
+        private JsonElement? json;
+        internal CompletedSample(object snapshot) { this.snapshot = snapshot; }
+        internal JsonElement Read()
+        {
+            if (!json.HasValue)
+            {
+                json = JsonSerializer.SerializeToElement(snapshot, RpcJson.Options);
+                snapshot = null; // Do not retain both the detached graph and its JSON after projection.
+            }
+            return json.Value;
+        }
     }
 }

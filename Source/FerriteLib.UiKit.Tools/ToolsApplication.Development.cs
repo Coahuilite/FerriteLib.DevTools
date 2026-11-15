@@ -11,6 +11,8 @@ public sealed partial class ToolsApplication
     private readonly Dictionary<string, UiPreviewRegistration> registrations = new(StringComparer.Ordinal);
     private readonly List<object> providerInputs = new();
     private readonly List<IDisposable> providerResources = new();
+    private readonly Dictionary<string, Func<UiLayoutPoint, UiLayoutPoint>> initialSizes = new(StringComparer.Ordinal);
+    private readonly Dictionary<int, (Func<UiLayoutPoint, UiLayoutPoint> Size, string Source)> windowSizes = new();
 
     partial void InitializeDevelopment(string[] args)
     {
@@ -27,8 +29,14 @@ public sealed partial class ToolsApplication
                 return File.Exists(adjacent) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(adjacent) : null;
             };
             Type type = AssemblyLoadContext.Default.LoadFromAssemblyPath(path).GetType(address[1], throwOnError: true)!;
+            MethodInfo? initialSize = null;
+#if FER_WINDOW_SHELL
+            MethodInfo? sizeCandidate = type.GetMethod("InitialSize", BindingFlags.Public | BindingFlags.Static, new[] { typeof(UiLayoutPoint) });
+            if (sizeCandidate?.ReturnType == typeof(UiLayoutPoint)) initialSize = sizeCandidate;
+#endif
             providerInputs.Add(new { path, type = type.FullName, assembly = type.Assembly.FullName,
-                module = type.Assembly.ManifestModule.ModuleVersionId });
+                module = type.Assembly.ManifestModule.ModuleVersionId,
+                initialSize = initialSize == null ? null : type.FullName + ".InitialSize(UiLayoutPoint)" });
             string measurement = native ? "Tools local 1.7: real Verse metrics / game ImGui backend" : "Tools headless: zero native text extent; structural control constraints only";
             object? returned;
             MethodInfo? contextual = type.GetMethod("Register", BindingFlags.Public | BindingFlags.Static, new[] { typeof(UiPreviewContext) });
@@ -58,14 +66,20 @@ public sealed partial class ToolsApplication
                 if (registrations.Count >= 64 || registration.Id.StartsWith("tools.", StringComparison.Ordinal))
                     throw new ArgumentException("Author registration capacity or reserved Tools ID.");
                 registrations.Add(registration.Id, registration);
+                if (initialSize != null) initialSizes.Add(registration.Id, initialSize.CreateDelegate<Func<UiLayoutPoint, UiLayoutPoint>>());
             }
         }
     }
 
     partial void DisposeDevelopment()
     {
-        foreach (IDisposable resource in providerResources) resource.Dispose();
+        IDisposable[] owned = providerResources.ToArray();
         providerResources.Clear();
+        var errors = new List<Exception>();
+        foreach (IDisposable resource in owned)
+            try { resource.Dispose(); }
+            catch (Exception error) { errors.Add(new InvalidOperationException("dispose-provider " + resource.GetType().FullName, error)); }
+        if (errors.Count > 0) throw new AggregateException("Provider cleanup incomplete.", errors);
     }
 
     private partial IEnumerable<object> RegisteredPreviews() => registrations.Values.Select(r =>
@@ -76,11 +90,21 @@ public sealed partial class ToolsApplication
         if (!registrations.TryGetValue(id, out UiPreviewRegistration? registration))
             throw new RpcFault(-32602, "No author registration with id: " + id);
         UiPreviewInstance instance = registration.Create();
+#if FER_WINDOW_SHELL
+        if (instance.WindowShell != null && !initialSizes.ContainsKey(id))
+        {
+            instance.Dispose();
+            throw new NotSupportedException("A formal window needs its author's public InitialSize(UiLayoutPoint) policy; Tools does not substitute desktop or generic window dimensions.");
+        }
+#endif
         previews.Add(instance.Host.Session.Identity, (instance.Host, instance));
+        if (initialSizes.TryGetValue(id, out var size))
+            windowSizes.Add(instance.Host.Session.Identity, (size, id + ": InitialSize(UiLayoutPoint)"));
         LastOpenedHost = instance.Host.Session.Identity;
         workspace.RegisterTargetName(instance.Host.Session.Identity, registration.Name);
         return new { host = instance.Host.Session.Identity, source = instance.Host.Source, instance.SampleSource,
-            instance.MeasurementSource, kind = registration.Kind, status = "opened", nativeWrapper = WrapperEvidence };
+            instance.MeasurementSource, kind = registration.Kind, status = "opened", nativeWrapper = WrapperEvidence,
+            preview = ReadPreviewCapability(instance.Host.Session.Identity) };
     }
 
     private partial object? DispatchDevelopment(string method, JsonElement p)
@@ -104,6 +128,9 @@ public sealed partial class ToolsApplication
             case "instruments/read": return workspace.ReadDiagnostics();
             case "cost/read": return workspace.ReadCostSample();
             case "cost/request": RequireWrite(); return workspace.QueueCostSample(String(p, "requestId"), Int(p, "passes"));
+            case "timing/read": return workspace.ReadOwnerStats();
+            case "timing/request": RequireWrite(); return workspace.QueueOwnerStats(String(p, "requestId"), Int(p, "calls"));
+            case "timing/stop": RequireWrite(); return workspace.QueueOwnerStats(String(p, "requestId"), null);
             case "instruments/outline": RequireWrite(); workspace.SetOutline(p.GetProperty("enabled").GetBoolean()); return workspace.SamplingState;
             case "samples/start": RequireWrite(); workspace.BeginSample(OptionalInt(p, "passes", 32)); return workspace.SamplingState;
             case "samples/stop": RequireWrite(); workspace.StopSample(); return workspace.SamplingState;

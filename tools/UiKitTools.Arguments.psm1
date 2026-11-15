@@ -7,6 +7,7 @@ function New-UiKitToolsArguments {
         [string] $AuthorDirectory, [string] $Language = 'zh-Hans',
         [string] $GameRoot, [string] $StateDirectory, [string] $Page,
         [int] $Width, [int] $Height, [switch] $IncludeViewport,
+        [switch] $Stage, [int] $TargetWidth = 1920, [int] $TargetHeight = 1080, [float] $UiScale = 1,
         [switch] $Watch, [switch] $Attach, [switch] $Agent,
         [switch] $Writable, [switch] $Background
     )
@@ -22,6 +23,12 @@ function New-UiKitToolsArguments {
         $arguments.Add('--page'); $arguments.Add($Page)
         $arguments.Add('--width'); $arguments.Add($Width.ToString([Globalization.CultureInfo]::InvariantCulture))
         $arguments.Add('--height'); $arguments.Add($Height.ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+    if ($Stage) {
+        $arguments.Add('--stage')
+        foreach ($pair in @(@('--target-width',$TargetWidth), @('--target-height',$TargetHeight), @('--ui-scale',$UiScale))) {
+            $arguments.Add($pair[0]); $arguments.Add($pair[1].ToString([Globalization.CultureInfo]::InvariantCulture))
+        }
     }
     foreach ($flag in @(@($Watch,'--watch'), @($Attach,'--attach'), @($Agent,'--agent'), @($Writable,'--writable'), @($Background,'--background'))) {
         if ($flag[0]) { $arguments.Add($flag[1]) }

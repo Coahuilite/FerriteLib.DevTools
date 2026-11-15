@@ -1,7 +1,8 @@
 <Project>
   <PropertyGroup>
     <ToolsProfile Condition="'$(ToolsProfile)' == ''">Current09</ToolsProfile>
-    <BaseIntermediateOutputPath>obj/$(ToolsProfile)/</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(ToolsBuildRoot)' == ''">obj/$(ToolsProfile)/</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(ToolsBuildRoot)' != ''">$(ToolsBuildRoot)/obj/$(MSBuildProjectName)/$(ToolsProfile)/</BaseIntermediateOutputPath>
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup Condition="'$(ToolsProfile)' == 'Legacy08'">
@@ -20,7 +21,7 @@
     <NuGetAudit>false</NuGetAudit>
     <VersionPrefix>0.1.0</VersionPrefix>
     <PlatformTarget>x64</PlatformTarget>
-    <OutputPath>../../dist/build/$(Configuration)/$(ToolsProfile)/native17/</OutputPath>
+    <OutputPath Condition="'$(ToolsBuildRoot)' == ''">../../dist/build/$(Configuration)/$(ToolsProfile)/native17/</OutputPath><OutputPath Condition="'$(ToolsBuildRoot)' != ''">$(ToolsBuildRoot)/$(Configuration)/$(ToolsProfile)/native17/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
@@ -33,6 +34,7 @@
     <Reference Include="RimWorld"><HintPath>$(RimWorld17Dir)/RimWorld.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Core.Numerics"><HintPath>$(RimWorld17Dir)/Brutal.Core.Numerics.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Glfw"><HintPath>$(RimWorld17Dir)/Brutal.Glfw.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Brutal.ImGui"><HintPath>$(RimWorld17Dir)/Brutal.ImGui.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Vulkan"><HintPath>$(RimWorld17Dir)/Brutal.Vulkan.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Vulkan.Abstractions"><HintPath>$(RimWorld17Dir)/Brutal.Vulkan.Abstractions.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>

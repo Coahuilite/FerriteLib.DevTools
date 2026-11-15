@@ -1,7 +1,8 @@
 <Project>
   <PropertyGroup>
     <ToolsProfile Condition="'$(ToolsProfile)' == ''">Current09</ToolsProfile>
-    <BaseIntermediateOutputPath>obj/$(ToolsProfile)/</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(ToolsBuildRoot)' == ''">obj/$(ToolsProfile)/</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(ToolsBuildRoot)' != ''">$(ToolsBuildRoot)/obj/$(MSBuildProjectName)/$(ToolsProfile)/</BaseIntermediateOutputPath>
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup Condition="'$(ToolsProfile)' == 'Legacy08'">
@@ -19,7 +20,7 @@
     <NuGetAudit>false</NuGetAudit>
     <VersionPrefix>0.1.0</VersionPrefix>
     <AssemblyName>FerriteLib.UiKit.Tools</AssemblyName>
-    <OutputPath>../../dist/build/$(Configuration)/$(ToolsProfile)/tools/</OutputPath>
+    <OutputPath Condition="'$(ToolsBuildRoot)' == ''">../../dist/build/$(Configuration)/$(ToolsProfile)/tools/</OutputPath><OutputPath Condition="'$(ToolsBuildRoot)' != ''">$(ToolsBuildRoot)/$(Configuration)/$(ToolsProfile)/tools/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>

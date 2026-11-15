@@ -24,13 +24,16 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
     private readonly Func<UiHost?> activeHost;
     private readonly string game;
     private readonly string carrier;
+    private readonly bool ownsBaker;
+    internal Func<object?>? StageSource { get; set; }
     private Export? current;
     private bool disposed;
 
-    internal NativeFrameExporter(EngineApplication app, Func<IEnumerator, Coroutine> start, Action<Coroutine> stop, Func<UiHost?> activeHost, string game, string carrier)
+    internal NativeFrameExporter(EngineApplication app, Func<IEnumerator, Coroutine> start, Action<Coroutine> stop, Func<UiHost?> activeHost, string game, string carrier, CameraTextureBaker? sharedBaker = null)
     {
         this.app = app; this.start = start; this.stop = stop; this.activeHost = activeHost; this.game = game; this.carrier = carrier;
-        baker = new CameraTextureBaker(app.GraphicsDevice ?? throw new NotSupportedException("Frame export requires a real graphics device."),
+        ownsBaker = sharedBaker == null;
+        baker = sharedBaker ?? new CameraTextureBaker(app.GraphicsDevice ?? throw new NotSupportedException("Frame export requires a real graphics device."),
             app.RenderContext ?? throw new NotSupportedException("Frame export requires a real window render context."));
         capture = new ScreenCaptureFeature(app, baker);
     }
@@ -73,6 +76,7 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
             // do not run widget observation/description after ImGuiHost.EndFrame.
             pending.Host = host?.Session.Identity; pending.HostFrame = host?.Session.Frame; pending.Definition = host?.DefinitionRevision;
             pending.Width = app.RenderContext!.Extent.Width; pending.Height = app.RenderContext.Extent.Height;
+            pending.Stage = StageSource?.Invoke();
         }
         return payload;
     }
@@ -106,6 +110,7 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
                     background = app.Options.HideWindow, windowVisible = app.Window.Visible,
                     renderer = "RimWorldWaylith.Imgui.ImGuiHost / ImGuiGuiBackend / ImGuiRenderFeature",
                     capture = "RimWorldWaylith.Rendering.ScreenCaptureFeature.TryReadScreen",
+                    kind = "InspectionBackbuffer", stage = pending.Stage,
                     pending.EngineFrame, pending.Host, pending.HostFrame, pending.Definition, width, height,
                     semanticRevision = "separate; not inferred from this image", output = pending.Path }, RpcJson.Options);
             pending.Status = "Completed";
@@ -119,7 +124,11 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
         if (disposed) return;
         disposed = true;
         if (current is { Status: "Queued" }) { current.Status = "Closed"; current.Reason = "preview-closed-before-export"; }
-        capture.Dispose(); baker.Dispose();
+        var errors = new List<Exception>();
+        try { capture.Dispose(); } catch (Exception error) { errors.Add(error); }
+        if (ownsBaker)
+            try { baker.Dispose(); } catch (Exception error) { errors.Add(error); }
+        if (errors.Count > 0) throw new AggregateException("Frame exporter cleanup incomplete.", errors);
     }
     private sealed class Export
     {
@@ -135,5 +144,6 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
         internal int? Definition { get; set; }
         internal int Width { get; set; }
         internal int Height { get; set; }
+        internal object? Stage { get; set; }
     }
 }

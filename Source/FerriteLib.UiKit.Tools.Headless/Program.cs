@@ -34,7 +34,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message);
+            Console.Error.WriteLine(ex); // Preserve the original and subsequent cleanup causes.
             return 1;
         }
     }

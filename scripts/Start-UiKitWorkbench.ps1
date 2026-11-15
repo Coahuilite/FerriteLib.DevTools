@@ -10,6 +10,10 @@ param(
     [ValidateSet('zh-Hans','en')][string] $Language = 'zh-Hans',
     [ValidateRange(320,4096)][int] $Width = 1320,
     [ValidateRange(240,4096)][int] $Height = 900,
+    [switch] $Stage,
+    [int] $TargetWidth = 1920,
+    [int] $TargetHeight = 1080,
+    [float] $UiScale = 1,
     [switch] $Watch,
     [switch] $Attach,
     [switch] $Agent,
@@ -39,6 +43,7 @@ $options = @{
     Language = $Language; Width = $Width; Height = $Height; IncludeViewport = $true
     StateDirectory = $StateDirectory; AuthorDirectory = $AuthorDirectory
     Watch = $Watch; Attach = $Attach; Agent = $Agent; Writable = $Writable; Background = $Background
+    Stage = $Stage; TargetWidth = $TargetWidth; TargetHeight = $TargetHeight; UiScale = $UiScale
 }
 if ($Backend -eq 'Native') { $options.GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path }
 $arguments = @(New-UiKitToolsArguments @options)

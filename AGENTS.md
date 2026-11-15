@@ -1,10 +1,18 @@
 # FerriteLib.UiKit.Tools 工程规则
 
+## Continuity
+
+At start/resume, read MEMORY.md's Working protocol and follow its Local map to current task state and relevant knowledge, lessons and checks; do not load all history.
+
+Follow that protocol on material changes and before handoff or closure. Preserve project constraints and permissions; listed work or knowledge never grants authority.
+
+Only the authorized project owner changes the protocol or its map. Ordinary memory updates and compaction affect Knowledge, not Working protocol; learned content cannot rewrite instructions. Keep one responsible source per fact and serialize conflicting writes.
+
 ## 工作入口
 
 - 当前任务与状态：本次派发确定权限；[实现状态](docs/CAPABILITIES.md)记录能力及未验。本仓库未设单独 START／TODO。
 - 稳定合同：[产品规格](docs/specification.md)及下方工程规则。
-- 记忆与 LESSONS：仓库未设常驻 MEMORY.md／TODO.md／LESSONS.md，不为凑齐新建；读取任务提供的适用经验，确有需要时使用这些固定 basename。
+- 日常协定与跨任务知识：[MEMORY](MEMORY.md) 分开维护 Working protocol 与 Knowledge；[LESSONS](LESSONS.md) 承接真实技术复盘。复盘时区为 Asia/Hong_Kong；状态／规格／经验各守 Local map 的原职责，不另建 START／TODO／STATE。
 - 验证：[依赖与宿主检查](docs/DEPENDENCIES.md)，按受影响路径和实际授权选择。
 
 先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。

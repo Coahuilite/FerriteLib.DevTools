@@ -1,97 +1,236 @@
-# 在同一页迭代真实 UI
+# 独立工具包与完整工作台
 
-完整本地包从 `Start-UiKitWorkbench.ps1` 启动。`workbench.json` 选择配对输入，`identity.json` 保存准确DLL/MVID及源；不要拼 moving build。
+先确认手中的包，入口不能互换：
 
-## 从源码生成本地包
+| 内容 | 入口与用途 |
+|---|---|
+| 独立 Offline：根有 `UiKitTools.Client.psm1`、`headless/`，本轮另有 `native17/` | 在包根导入客户端，显式指定外置依赖；下面给出完整 US r6／FL v3 示例 |
+| 独立 Game17：根有 `FerriteLibUiKitTools/` | 游戏内开发工具伴随包，不是脱机可执行宿主；见“Game17 包” |
+| 完整 workbench：根同时有 `Start-UiKitWorkbench.ps1`、`workbench.json` | 启动器按 manifest 的 profile 选依赖；见末尾“完整 workbench 与历史固定组合” |
 
-在新 `ferritelib_uikit_tools` 根调用 `scripts/stage-tools.ps1`／`scripts/stage-workbench.ps1`，输出 `-StageDirectory "$PWD/dist/<新目录名>"`，其余配对参数见源码中的 `docs/DEPENDENCIES.md`。旧 demo 两入口只转发新实现，参数名、含义与传入值不改；合法输出位置已迁移，只接受新根 dist 下尚不存在目录。旧 demo/dist 明确拒绝，不静默改写，不放宽任意目录，已有 stage 不覆盖。旧固定包仍按自己的包内入口使用。
+两个独立包的源码归档都是根部 `source-form.zip`，其中有 `docs/USE.md`。它们不提供根部 workbench 启动器、manifest 或 `sources/` 目录。
 
-## 打开真实旧 US 页
+当前源文档含 2026-11-08 事后规格／协议对账及有界子树用法；r15 双包及归档仍是冻结版本，未随本次改写。r13 原运行、r14 用法修复、r15 源账／包装及 PM 已核收范围、用户待验统一见[能力表](CAPABILITIES.md#证据与使用入口)。本页原默认命令及旧入口条件保持。
 
-使用已有 pwsh 7／.NET 10，以及本机准确 **1.7.5000 rev1275** 游戏资源。先把包内 `author/baseline/` 复制到自己的编辑目录，再启动：
+## 独立 Offline：打开当前 US r6 正式完整窗口
+
+在 **pwsh 7 交互会话**中进入独立 Offline 包根；不要在 Game17 包根、源码仓库根或解压后的源码根执行本段。需要已有 .NET 10，以及可用的本机 RimWorld 1.7 GUI／字体／shader 资源。
+
+本轮包内 `checks/US-r6-FL-v3.inputs.json` 已填写成功调用所用的真实 FL v3 native17 DLL、US r6 WindowPreview DLL、本机 GameRoot、独立 state 根及模块身份。下面直接读取该记录，无需手拼依赖路径；它只服务于这个文档示例，不增加产品启动器或自动载体协商。跨机使用时，先替换记录中的外置路径／state 根，选同一套匹配依赖并核身份。Tools 包不包含 FL、US、游戏 DLL、字体或 shader。
 
 ```powershell
+$packageRoot = (Get-Location).Path
+Import-Module (Join-Path $packageRoot 'UiKitTools.Client.psm1')
+$local = Get-Content (Join-Path $packageRoot 'checks/US-r6-FL-v3.inputs.json') -Raw |
+    ConvertFrom-Json
+$state = Join-Path $local.stateRoot ('preview-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $state -Force | Out-Null
+$env:TEMP = $state
+$env:TMP = $state
+$c = $null
+$hostId = $null
+try {
+    $c = Start-UiKitTools `
+        -ServerDll (Join-Path $packageRoot 'native17/FerriteLib.UiKit.Tools.Native17.dll') `
+        -FerriteLibDll $local.flNativeDll `
+        -Registration ($local.usProviderDll + '::UniversalSqueaker.Preview.UsSettingsWindowPreviewProvider') `
+        -Page 'coahuilite.universalsqueaker/settings-window' `
+        -GameRoot $local.gameRoot -StateDirectory $state `
+        -Background -Attach -Writable -Stage `
+        -TargetWidth 1920 -TargetHeight 1080 -UiScale 1 `
+        -Language zh-Hans -Width 1320 -Height 900
+    $selected = Invoke-UiKitTools $c workspace/state
+    if ($selected.ContainsKey('error')) { throw $selected.error.message }
+    $hostId = $selected.result.selectedHost
+    Invoke-UiKitTools $c tools/info
+    Invoke-UiKitTools $c targets/connect @{host=$hostId;access='ReadOnly'}
+    Invoke-UiKitTools $c hosts/read @{host=$hostId}
+    Invoke-UiKitTools $c stage/read
+    # 继续检查／导出的语句放在这里；此示例结束就正常关闭自己的窗口。
+} finally {
+    if ($null -ne $c -and -not $c.Process.HasExited) {
+        if ($null -ne $c.PendingRead -or $null -eq $hostId) {
+            Write-Warning '保留 $c 和本会话；先 Receive／核实际Host，不能重放、猜Host或关闭stdin。'
+        } else {
+            $closed = Invoke-UiKitTools $c previews/close @{host=$hostId}
+            if ($closed.ContainsKey('error')) {
+                Write-Warning ('关闭未成功，保留 $c 供恢复：' + $closed.error.message)
+            } else {
+                $closed
+                Invoke-UiKitTools $c hosts/read @{host=$hostId}       # NotFound
+                Invoke-UiKitTools $c documents/status @{host=$hostId} # Unknown owned preview
+                Invoke-UiKitTools $c targets/capture                  # 原连接 Closed
+                $exit = Invoke-UiKitTools $c tools/disconnect
+                if ($exit.ContainsKey('error')) {
+                    Write-Warning ('退出未确认，保留 $c：' + $exit.error.message)
+                } elseif ($c.Process.WaitForExit(10000)) {
+                    $c.Process.ExitCode
+                    $c.StandardError.Result # 原资源释放／引擎Dispose日志
+                } else {
+                    Write-Warning '进程尚未退出；保留 $c，核实际状态，不强杀或重建冒充释放。'
+                }
+            }
+        }
+    }
+}
+```
+
+默认嵌入示例明确**不传 AuthorDirectory、Watch 或 Documents**。US 使用模块内完整 Schema2／inline Styles；该条件下没有作者文档服务，关闭前 `documents/*` 会报告无 owner。Tools 调用原 provider 的 `InitialSize(logicalTargetViewport)`，每次 native callback 只走一次原 `WindowShell.Draw`，不另造窗壳或业务树。
+
+`tools/info` 的 Tools／FL／provider MVID 应与 `identity.json` 和本机输入记录对应。新 Native 跟随当前 1.7 实际接口，保 FL API／能力和实际模块防错配；1.7.5000 rev1275 是本轮运行身份，不是新包的小构建号上限。一次进程不混 FL neutral/native、不同代际或 v1/v2/v3/p2/p5，也不混第二 US provider 或 US 游戏 DLL。
+
+上述参数来自 r13 已成功的默认嵌入完整窗及打包入口，关闭顺序来自同一原 owner 的真实释放记录。准确路径在随包输入记录的 `successfulRuntimeEvidence`：原 `USE-PAIR.md`、`composition.json`、`embedded-transcript.json`、`embedded-default-close.json`、打包入口与最终关闭记录均保原身份。本次文档包装不代表新运行。
+
+## Game17 包：游戏内开发工具伴随产品
+
+此包的 mod 根是 `FerriteLibUiKitTools/`，其下有 `About/About.xml`、`LoadFolders.xml` 和 `1.7/Assemblies/`；Tools Core 与 Game17 DLL 的真实 MVID 在包根 `identity.json`。根部客户端／文档供参考，**没有 native17/headless 可执行目录，不能拿 Game17 DLL 当 ServerDll 启动**。
+
+现有游戏内入口为 Mod 设置中的 “Open UiKit Tools · Ctrl+F8” 或 Ctrl+F8，依原游戏 Window 生命周期关闭。About 声明独立 FerriteLib 0.9 依赖；实际还须满足本构建的 StatusRevision、WindowShell／selection／coordinate 能力及相容游戏依赖。FL carrier-v3 是配对参考／运行载体，不是完整可安装 mod；不能把脱机 provider 或另一目标 DLL 混入游戏加载集。
+
+本轮 Game17 只完成构建与独立包装，未安装、未运行游戏或物理输入。这里不要求启动游戏。US 游戏包与本包分开交付，位置／US DLL 身份在 `checks/US-r6-FL-v3.inputs.json`；不要用它替换离线 WindowPreview provider。
+
+## 当前配对与旧调用条件
+
+| 模块 | 本轮准确 MVID |
+|---|---|
+| Offline Core | b26b370c-decf-42fc-876b-f64d6b88991d |
+| Native17 Server | 3792f10f-6614-43ad-802c-dce6f2fcb091 |
+| Headless Server | 4cf4dbb1-0a53-49df-9ef9-c1c32229552e |
+| Game17 Core／Game17 | 3fdeb6f8-98a3-4807-b091-cf3beef0944c ／ 90038cfa-5942-40d0-b635-3eff0b6fa60a |
+| FL v3 neutral／native17 | 5ea548d4-5a81-4650-97d5-e1225442f1b6 ／ 76ae2e76-4b33-406d-853e-977a7f4fd44c |
+| US r6 provider／游戏 DLL | db8e5a70-b391-4e61-8c77-dfc318c49fb4 ／ 3800638c-00f3-4737-ac3b-d83149d4bae7 |
+
+Current09 保 `[0.9.0,0.10.0)` 和 StatusRevision 条件。本轮显式 WindowShell／selection／CoordinateHitTest 构建消费各自 v1 能力，US r6 另显式启用预算测量。只有新增 point 读取要求当前完整 draw，不把它或预算前提加给旧页面／操作。
+
+Legacy08 保 `[0.8.0,0.9.0)`、`uikit.offline-workbench.v1` 维护能力及 StatusRevision；不是任意历史 0.8。原三参 Register、Register(UiPreviewContext) 和 Tools provider ABI 保留。准确 1.6 的宿主、字体／UI缩放、物理输入／IME、游戏生命周期均按原未验边界保留，1.7 绘制参考不代签它们。
+
+## 固定目标、观看、命中与导出
+
+以下片段放在已打开连接的 `try` 内，`$hostId` 取本次实际选择，不沿用旧 Host 编号。
+
+目标物理像素、请求／有效游戏 UI 与观看 Fit／1:1／pan 分开。工具区／桌面窗不占目标预算；分辨率列表是显示后端启动快照，不切显示模式。自定义正整数尺寸与有限正比例受当前游戏规则、GPU及工具资源限制，失败保原有效目标。
+
+```powershell
+Invoke-UiKitTools $c stage/configure @{width=2560;height=1440;uiScale=1.5}
+Invoke-UiKitTools $c stage/view @{mode='OneToOne';panX=-200;panY=0}
+Invoke-UiKitTools $c stage/read
+Invoke-UiKitTools $c stage/export @{path=(Join-Path $state 'target.png');kind='Target'}
+Invoke-UiKitTools $c stage/export-state
+# Target完成后，另用全新路径请求kind='Inspection'。
+```
+
+Target 为目标原尺寸干净图，Inspection 为真实桌面／工具检查图，均保 source 元数据；等待终态，不覆盖。显式窗壳构建只在 clean draw 内暂抑原选框与独立 Tools overlay，不清 selection；旧 page-only 无此能力时带描边导出仍明确 Unsupported。旧 `viewport/read/resize` 指桌面窗，`frame/export/state` 指 backbuffer，含义不改。
+
+工具条“已采用”行显示实际像素、请求／有效UI；输入行是目标稿。`stage/configure` 立即采用；无稿同步，有稿保留。`stage/edit` 只编辑稿，`stage/apply` 与原“应用目标”共用动作；拒绝保原目标和稿。
+
+`Get-UiKitToolsHit` 的 HostWindow 点是原逻辑 Host-window 坐标，Desktop 点是桌面 framebuffer 像素。后者只反算一次观看和有效UI，不再减 page／scroll。读取不连接、capture、选择、聚焦、采样或推进；Stale／NotSampled 不回退猜矩形。选择用独立 `Select-UiKitToolsHit`，操作仍按原 opaque 地址重新核资格。参数见随包 [PROTOCOL](PROTOCOL.md)。
+
+人类检查器“读取树／子树”与 agent 读同一原 Host；金色边界取原 draw walk／clip。布局事实区分声明、prepare输入、解析值、上次arrangement及实际窗口框，不把读取当prepare。完整值和截断状态按需查看。
+
+## 在当前目标里缩小读取范围
+
+大页或Repeat列表里找不到控件时，先看原observation的`status`、`reason`和`truncated`。workspace的Notice与`hosts/read.feedback`保查询身份、实际预算及下一步；只有原reason为`no-live-host-with-identity`才说明该Host缺席，其他NotFound不推测隐藏／移除。未列出也可能是预算截断或当前作用域不同。
+
+以下沿用已打开的`$c`和本次实际`$hostId`，只读当前树，不导航或推进：
+
+```powershell
+$read = Invoke-UiKitTools $c hosts/read @{host=$hostId;maximumNodes=128}
+if ($read.ContainsKey('error')) { throw $read.error.message }
+[pscustomobject]$read.result.observation | Select-Object status,reason,truncated
+$read.result.observation.nodes | ForEach-Object { [pscustomobject]$_ } | Select-Object key,path,kind
+```
+
+从返回行选择要看的父节点，把它的**完整key**赋给`$subtreeKey`，再缩小范围；不要手拼模板ID、Repeat行号或旧路径：
+
+```powershell
+Invoke-UiKitTools $c hosts/read @{host=$hostId;node=$subtreeKey;maximumNodes=512}
+```
+
+这仍是有界子树，512不是无限量，也不改变页面构造上限。`workspace/read`当前固定128，只接受可选node；需要显式预算用`hosts/read`。要列语义能力时，已有同Host连接上的`targets/capture`也接受node/预算，检查`targetsMayBeTruncated`，使用本次返回的opaque id；节点key不是操作地址。仅看树不必为了“更完整”而Capture。新Capture会替换旧未排队地址，不能拿旧ID再发新的Queue；已排队请求保原能力等待owner重核，不因后来Capture而改投。
+
+隐藏面板不因读取而prepare；先用当前原导航动作显示，再发现新节点/能力。未知子树或点上无声明region不等于Host关闭；真的Closed/旧mount失效时不改投。更多frame也不证明所有binding已commit，不清Stale或无限等待；超时仍查原requestId。
+
+若按几何定位点，先看fact来源：`last-arrangement/page-local`需要原owner当前window/祖先scroll变换才能成为HostWindow点；`completed-draw/window-logical`的pointer-region则已经在原命中空间。得到HostWindow点后不再减scroll，Desktop入口仅做一次观看反算。需要选中节点的真实窗口框，可显式选择后读workspace/state.highlight的原Window/Clip/Frame；这不是任意page-local转换服务，也不让纯HitTest自动选择。缺转换事实时不猜可见矩形；[协议](PROTOCOL.md#原坐标-topmost-读取与显式选择)保各自输入和来源。
+
+## 原 owner 操作、作者事务与有限计量
+
+业务动作先显式 `targets/connect {host,access='Operate'}`，再从当前 `targets/capture` 的真实能力选择地址，`requests/queue` 仅尝试一次，按同 requestId 读 `requests/result`。SetDraft 是局部稿，CommitEdit／CancelEdit 交原 editor；Queued不保证现在仍未执行，Handled仍须读实际模型、保存及运行发布结果。超时不取消动作，先 `Receive-UiKitTools`，再查原action requestId；transport id和US OperationId不是它。结果不可得时核实际业务，不换ID重放或改投另一目标。
+
+跨 owner 作者观察需另行获权并在新会话显式传 AuthorDirectory／Watch。记录 PID／session／Host、descriptor、原文件／文档ID、有效修订和恢复／关闭入口后保持原连接；等待作者时不要执行一段自动finally提前关窗。US 原作者路径在输入记录 `authorDirectory`，只读观察不取得写权。文档ID为 `us.settings.author`；当前为 inline Styles，只有注册时实际存在 Styles.xml 才有可选 `us.settings.styles` 覆盖，新增／移走文件需重新注册。
+
+坏XML／投影／style保last-good；兼容身份路径和kind保草稿／展开／滚动，移除或换kind退休状态，之后同key新mount不自动继承旧稿/capture/操作；跨实际关闭长稿由应用pending-edit或明确owner另持。仅窗口失焦不等于隐藏/失资格/丢native capture，不据此提交或取消业务；编辑器真实普通blur仍依原政策。watch仅对原capture作有限推迟，不是通用focus／IME屏障；手动reload立即执行，不暗提交草稿。C#变化须重建重启，unchanged reload或读文件不算真实采用。来源／模板行列、watch／拒绝与修订经原 documents 入口读回，工具不覆盖或回滚磁盘。
+
+已注册原文档的 Native17 可显式 `documents/measure/start/read/stop {host}`。它量原 Pump／ReloadAll 同步 elapsed，包含内部 I/O、锁及调度等待，排除Tools整理、RPC、绘制及普通Host第二次Pump；按源／definition／watch epoch分组，Pending不是Quiet。未知CPU／prepare／GPU／GC／Kernel／FPS保null，RPC不作Kernel或FPS。原始值与支持范围见配对输入记录所引r13；本次没有重跑计量。FL现行语义和已采用未实施目标的正式路径见[合同定位](CAPABILITIES.md#fl09-合同与来源定位)，不以私有交接文件作为使用前提。
+
+`stage/read` 的目标总调用、bake／等待与桌面合成，以及目标导出的读回／编码分别解释。历史 `desktopComposeCpuMs`／`exportCpuAndGpuWaitMs` 仍是同步 elapsed，不因字段含 Cpu 就成为独立 CPU 数据；字段范围见[协议](PROTOCOL.md#舞台计时字段的实际含义)。
+
+## Attach、退出与异常恢复
+
+`-Attach` 提供当前用户 named pipe，不开TCP／daemon。`Start-UiKitTools` 的上述例子已经持有stdio writer，不要再连接第二个写客户端。只有先由人类入口启动、没有其他外部writer时，agent才按新读descriptor核PID／session／profile／FL MVID，再 `Connect-UiKitTools -Writable`。每次重连重新发现，不保旧 opaque 地址。
+
+pipe 的 `Stop-UiKitTools` 只detach，不关人类拥有的窗口。stdio 的 Stop／EOF 会结束自己启动的产品，这是旧合同，不是完整窗正常释放证据。正常owner流程用开头的 close／Closed读回／disconnect／退出与资源日志。关闭失败、待响应或原lease丢失时保留事实和恢复入口，不强杀或重建冒充同窗。
+
+未连接的操作入口返回`-32006`并保所选Host及历史结果；先核`workspace/state.connection`，新连接须显式决定，不能用它恢复重播旧动作。`tools/info.selectedHostAvailability`区分构建入口、当前宿主与所选Host条件；embedded没有文档owner仍可正常使用，只是作者事务／文档计量不可用。
+
+关闭RPC失败时读`workspace/state.previewClosures`：`unregistered=true`不等于`cleanupCompleted=true`。该有界结果保同Host、清理阶段及全部原因；独立安全清理已继续尝试，失败项交原owner处理，不重复Dispose或自动重建。
+
+## 完整 workbench 与历史固定组合
+
+以下只适用于根部**确实同时有** `Start-UiKitWorkbench.ps1` 和 `workbench.json` 的完整工作台，不能从两个独立包根运行。启动器读取 manifest 的 profile、server／carrier相对路径、注册和defaultPage；不是通用US r6自动配对器。
+
+已保留的历史完整 workbench 布局包括 `Legacy08/`、`Current09/`、`author/provider/`、`author/baseline/` 及 `sources/`。其 Legacy08 默认是 `coahuilite.universalsqueaker/behavior`，另注册诊断标记 provider；Current09 默认 `tools.components`。旧固定manifest及其准确DLL／资源条件保持，不替换为本轮v3。部分旧桥明确绑定1.7.5000 rev1275／四模块MVID，该条件只属于对应旧固定输入，不是新Native的支持上限。
+
+```powershell
+# 仅在实际完整workbench根执行；保该包manifest与原匹配资源条件。
 pwsh -NoProfile -File ./Start-UiKitWorkbench.ps1 -Profile Legacy08 `
-  -GameRoot '<本机RimWorld根>' -StateDirectory '<独立运行目录>' `
-  -AuthorDirectory '<自己的作者XML目录>' -Attach -Writable -Watch `
+  -GameRoot '<该旧固定包匹配的本机游戏根>' -StateDirectory '<全新独立运行目录>' `
+  -AuthorDirectory '<自己可编辑的旧作者目录>' -Attach -Writable -Watch `
   -Language zh-Hans -Width 1320 -Height 900
 ```
 
-Legacy08默认注册包内真实旧B行为页，使用原控件／绑定和仅内存的隔离Core数据。没有作者目录时明确使用embedded默认；watch需要显式目录。包内baseline/fixed保持不动，修改自己的副本。
+此历史例先从该完整包的 author/baseline 复制到自己的编辑目录；fixed与baseline保持只读。无作者目录按该包embedded合同，Watch须显式目录；英文 `-Language en` 需重启。旧FL默认net472／1.6入口与未验条件不变。
 
-`-Language en` 启动英文作者页；语言变化需重启。`-Background` 用隐藏窗口真实渲染，供后台导出；普通可见窗口由人直接操作。工具不安装模组、不启动游戏Bootstrap／World／Map，不读写真实Config／Saves，不分发游戏DLL／字体／shader。
+### 旧 US09 p2 整页与 carrier-v1 完整窗
 
-窗口尺寸与主预览尺寸分别读回：默认右侧检查器占420 GUI单位，窄窗口不足720时临时收起。取消顶部“布局检查”可让原页占满窗口。宽窄变化复用同一个Host，不是重开另一页。
+这些是历史教程，不是本轮独立包默认新组合。使用各自冻结Tools／US DLL及真实启动参数，结束仍经该原owner正常关闭。
 
-## 选节点、解释布局、改文件
+- **p2 page-only**：US WindowPreview MVID `94fc0903-631b-4441-9671-0e33a92a0a4d`，类型 `UniversalSqueaker.Preview.UsSettingsPreviewProvider`，Page `coahuilite.universalsqueaker/settings-page`；只配原 Current09 p2 的 page构建与native17载体，不与p5区域／游戏包混载。显式 AuthorDirectory／Watch 才接原 Layout.Schema2.xml 事务。它没有正式窗壳，不能用当前r6/v3 DLL替换冒称同输入。
+- **r2完整窗／carrier-v1**：US MVID `e7ad44e8-2cee-4aa1-9687-ecc11867800d`，类型 `UsSettingsWindowPreviewProvider`，Page `coahuilite.universalsqueaker/settings-window`；使用当时显式窗壳Tools，FL neutral `3296291a-1928-4510-bd2d-6430b8903953`／native17 `324e438b-ef3f-4213-b52f-2dcf2c012693`。旧 InitialSize／单次Shell.Draw、原文档与寿命条件保留，不当作r6/v3证据。
 
-1. 左侧持续绘制真实页面。右侧点“读取树”，选节点，金色边界来自原draw walk。
-2. 看当前窗口框／clip，再看上次arrange尺寸、父级预算、XML声明、作者prepare输入和当前解析值。Padding按LTRB解释；Gap是UiKit间距，不引入CSS margin。
-3. “读取子树”聚焦选中部分；“读取树”回整树。结果有预算和截断状态，不每帧dump整树。完整原始事实按需展开。
-4. “来源…”显示实际文件／模板、行列、外置或embedded、有效修订、watch与拒绝原因。重复项定位原作者模板，不把运行期item后缀当磁盘Id。
-5. 用原编辑器保存XML／inline Styles，点“重载作者”立即提交，或显式开watch。坏XML、投影或style留last-good；修复后再次保存／reload。工具不自动覆盖、回滚源文件或撤销Git。
 
-兼容完整身份路径与相同kind保Session、展开、滚动与草稿；移除、换kind或改身份路径会退休相应状态。watch仅对原capture作有限推迟，不是通用focus／IME安全屏障；手动reload立即执行，不暗提交草稿。C#绑定／控件／逻辑／翻译实现变化要重建并重启，不支持C#热替换。
-
-US可选独立 `Styles.xml` 若注册时存在，会覆盖inline Styles；首次添加／移走须重启注册，之后内容可热更新。包内详 `author/USE-zh.md`。
-
-## 人先打开，agent再附着同一进程
-
-上面的 `-Attach -Writable` 开当前用户命名管道，不开TCP或daemon。在另一 pwsh 中：
+两段只在各自匹配的独立历史工具包中二选一启动新进程，不在同进程切换载体：
 
 ```powershell
-Import-Module ./UiKitTools.Client.psm1
-$d = Find-UiKitTools -StateDirectory '<同一个独立运行目录>'
-# 明确选择所需profile/session，不能只取另一旧窗口的Host号。
-$c = Connect-UiKitTools -Descriptor $d.descriptor -Writable
-try {
-  Invoke-UiKitTools $c tools/info
-  Invoke-UiKitTools $c hosts/list
-  Invoke-UiKitTools $c workspace/read
-} finally { Stop-UiKitTools $c } # pipe只detach，不关人的窗口
+# 历史p2整页：不是r6/v3示例。
+$c = Start-UiKitTools -ServerDll '<当时p2页面Tools包>/native17/FerriteLib.UiKit.Tools.Native17.dll' `
+  -FerriteLibDll '<原Current09 p2>/native17/FerriteLib.UiKit.dll' `
+  -Registration '<94fc0903整页DLL>::UniversalSqueaker.Preview.UsSettingsPreviewProvider' `
+  -Page 'coahuilite.universalsqueaker/settings-page' `
+  -AuthorDirectory '<获权的US09原作者目录>' -GameRoot '<该固定输入匹配的本机1.7根>' `
+  -StateDirectory '<全新独立state>' -Background -Writable -Watch -Stage
 ```
-
-每次重连重新读取descriptor，并核PID/session/profile/FL MVID；关闭记录不能连接。单一外部写客户端，stdio与pipe互斥写资格，人仍可直接操作。人改变选择可能使agent旧地址失效，重新发现／capture后再操作。
-
-## 操作原控件并读回
 
 ```powershell
-$s = Invoke-UiKitTools $c workspace/state
-$hostId = $s.result.selectedHost
-Invoke-UiKitTools $c targets/connect @{host=$hostId;access='Operate'}
-$view = Invoke-UiKitTools $c targets/capture
-$view.result.targets # 从实际能力挑选target，不把显示名称当地址
-Invoke-UiKitTools $c requests/queue @{requestId='edit-1';target=$target.id;text='0.75'}
-Invoke-UiKitTools $c requests/result @{requestId='edit-1'}
-Invoke-UiKitTools $c targets/capture @{node=$target.node}
+# 历史r2完整窗：只用当时carrier-v1与显式窗壳Tools。
+$c = Start-UiKitTools -ServerDll '<当时窗壳Tools包>/native17/FerriteLib.UiKit.Tools.Native17.dll' `
+  -FerriteLibDll '<carrier-v1>/native17/FerriteLib.UiKit.dll' `
+  -Registration '<e7ad44e8完整DLL>::UniversalSqueaker.Preview.UsSettingsWindowPreviewProvider' `
+  -Page 'coahuilite.universalsqueaker/settings-window' `
+  -AuthorDirectory '<获权的US09原作者目录>' -GameRoot '<该固定输入匹配的本机1.7根>' `
+  -StateDirectory '<全新独立state>' -Background -Attach -Writable -Watch `
+  -Stage -TargetWidth 1920 -TargetHeight 1080 -UiScale 1
 ```
 
-SetDraft只改本地稿；CommitEdit／CancelEdit通过原编辑owner。按钮、展开、typed选择、range与编辑按实际wrapper能力提供，不暴露裸业务setter。Handled只表示owner返回；模型接受、冲突和保存要看读回。超时先 `Receive-UiKitTools`，再查原requestId，不重发动作。
+这两段保原注册／参数条件，交互观察放在同一有主连接，结束按前述原owner关闭流程；跨owner作者等待阶段先保留窗口，不运行自动关闭段。
 
-`owner/scroll` 将所选原Host的既有Scroll位置交原owner；`viewport/resize` 改同一原生窗口尺寸、不激活窗口；`viewport/read` 回实际窗口／主预览／sidebar尺寸。`previews/show` 与人类下拉框共用Workspace选择。
+原三参 Register、Context注册与旧region/provider条件继续有效；新DLL含其他注册时也只载一份US程序集。完整workbench的作者说明只有其实际 `author/USE-zh.md` 存在时才适用；独立包没有该路径。
 
-## 导出、断开与退出
+## 源码、包装与证据位置
 
-```powershell
-Invoke-UiKitTools $c frame/export @{path='<新的绝对路径>.png'}
-Invoke-UiKitTools $c frame/state
-```
+独立包用 `source-form.zip`，解压后是 `Source/`、`docs/USE.md`、脚本／项目／许可等实际源；根 `source-files.txt` 列清单。根 USE 与归档内docs/USE来自同一源码文档。源码仓库的当前文档是 `docs/USE.md`，客户端在 `tools/UiKitTools.Client.psm1`，不是仓库根；运行首段示例仍要进入独立Offline包根。
 
-只有真实backbuffer读回、PNG与`.source.json`落盘后才Completed；路径不覆盖。metadata保准确游戏／FL／profile／原Host pass及隐藏状态。读取不推进、截图不重建坐标renderer。
+完整workbench才用其 `sources/Tools-source.zip`、`sources/<Profile>/FerriteLib-source.zip`、`sources/Author-source.zip` 及各自identity。两种布局不能混称。独立包metadata里的sourceRoot／build路径是实际制作来源，不是承诺在别的机器存在。
 
-pipe `Stop-UiKitTools`仅断开；关闭窗口或显式 `tools/disconnect`才退出产品。原stdio入口保持：`Start-UiKitTools`启动的连接关闭stdin／EOF会退出自己的预览。
+从源码构建／包装的参数详见归档中的 `docs/DEPENDENCIES.md`；源码仓库可读同一文件。`stage-tools.ps1` 分别生产独立Offline／Game17，`stage-workbench.ps1` 才生产完整workbench，StageDirectory只接受本Tools根dist下新目录，不覆盖fixed。文档修订可用既有stage入口从未变构建目录包装，无需重建DLL；`-CheckDirectory` 携带本机示例输入记录到包内checks。本轮GUIDE／identity／输入记录列准确DLL和原r13证据；源码中的构建默认输出仍为 `dist/build/<Configuration>/<Profile>/`，显式输出根按实际参数。
 
-## 两个配置，一次只用一个代际
-
-- **Legacy08**：真实旧核心，API `[0.8.0,0.9.0)`＋`uikit.offline-workbench.v1`明确维护能力；组合作者包时默认真实US页。
-- **Current09**：保原 `[0.9.0,0.10.0)` 门，默认组件页；不能在同进程载入Legacy08 provider。
-
-两配置的DLL／obj／输出隔离。普通玩家不需要Tools／Dev，旧FL默认net472／1.6入口及r6待验不变。0.8＋5000是**绘制参考**，不替代准确1.6字体、物理键鼠／IME、游戏Window及Pawn／录制／配置保存生命周期验收。
-
-## headless、源码与有限成本
-
-`-Backend Headless` 使用同一真实Core／provider／bindings，不启动游戏或GPU；显式 `owner/advance` 才推进。其文字extent为结构边界，不能验像素或FPS。完整入口同样穿透page／目录／watch／语言／宽度，未传page的原raw stdio启动合同保留。
-
-源码在 `sources/`，按profile保FL源形、共用Tools源与作者源；输入和编译身份以同目录identity及根identity为准。构建用 `scripts/build-tools.ps1 -ToolsProfile Legacy08|Current09`，输出在`dist/build/<Configuration>/<Profile>/...`。
-
-采样与整Host描边位于完整 `tools.workspace` 页，或用协议显式启动；选中框不要求全Host采样。`samples/start`最多32个观察到的完成pass；结束／停止／断开恢复自有仪器。`cost/read`只读作者原窗口可选sampler，缺失是Unsupported/null，不是假0。实际性能和未验边界见CAPABILITIES及随包本轮证据。
+Headless用 `headless/FerriteLib.UiKit.Tools.Headless.dll` 配同目标neutral载体，显式owner/advance才推进；文字extent为结构边界，不能验字形、像素或FPS。`-Backend Headless` 只属于完整workbench启动器参数，独立客户端选ServerDll，不传这个参数。准确1.6、物理键鼠／IME与真实游戏运行保持各自未验。

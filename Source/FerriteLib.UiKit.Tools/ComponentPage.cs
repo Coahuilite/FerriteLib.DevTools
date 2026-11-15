@@ -62,5 +62,14 @@ public sealed class ComponentPage : IDisposable, IToolsDocumentPage
         }
         bindings.NotifyChanged("rows", "state");
     }
-    public void Dispose() { Documents.Dispose(); Host.Close(); }
+    private bool disposed;
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        var errors = new List<Exception>();
+        try { Documents.Dispose(); } catch (Exception error) { errors.Add(error); }
+        try { Host.Close(); } catch (Exception error) { errors.Add(error); }
+        if (errors.Count > 0) throw new AggregateException("Component page cleanup incomplete for Host " + Host.Session.Identity, errors);
+    }
 }

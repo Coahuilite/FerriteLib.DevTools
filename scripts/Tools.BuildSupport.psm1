@@ -1,7 +1,7 @@
 # Local build/stage mechanics; product selection remains in each public entry.
 function Invoke-ToolsBuild {
-    param([string[]] $Arguments, [string] $Product)
-    & dotnet @Arguments
+    param([string[]] $Arguments, [string] $Product, [string[]] $ExtraArguments = @())
+    & dotnet @Arguments @ExtraArguments
     if ($LASTEXITCODE -ne 0) { throw "$Product product build failed." }
 }
 
@@ -39,7 +39,20 @@ function Read-ToolsAssemblyIdentity {
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     $start.Environment['UIKIT_TOOLS_IDENTITY_INPUT'] = $Path
-    foreach ($argument in @('-NoProfile','-NonInteractive','-Command', '$ErrorActionPreference="Stop"; $a=[Reflection.Assembly]::LoadFile($env:UIKIT_TOOLS_IDENTITY_INPUT); @{assembly=$a.FullName;module=$a.ManifestModule.ModuleVersionId.ToString()} | ConvertTo-Json -Compress')) {
+    $code = @'
+$ErrorActionPreference="Stop"
+$a=[Reflection.Assembly]::LoadFile($env:UIKIT_TOOLS_IDENTITY_INPUT)
+$t=$a.GetType("FerriteLib.UiKit.Tools.ToolsCompatibility")
+$window=$null; $selection=$null; $hit=$null; $owner=$null
+if($t) {
+    $f=$t.GetField("WindowShellContract"); if($f){$window=$f.GetRawConstantValue()}
+    $f=$t.GetField("SelectionOutlinePresentation"); if($f){$selection=$f.GetRawConstantValue()}
+    $f=$t.GetField("CoordinateHitTest"); if($f){$hit=$f.GetRawConstantValue()}
+    $f=$t.GetField("OwnerSamplingVersion"); if($f){$owner=$f.GetRawConstantValue()}
+}
+@{assembly=$a.FullName;module=$a.ManifestModule.ModuleVersionId.ToString();windowShellContract=$window;selectionOutlinePresentation=$selection;coordinateHitTest=$hit;ownerSamplingVersion=$owner} | ConvertTo-Json -Compress
+'@
+    foreach ($argument in @('-NoProfile','-NonInteractive','-Command', $code)) {
         $start.ArgumentList.Add($argument)
     }
     $process = [Diagnostics.Process]::Start($start)

@@ -13,7 +13,7 @@ internal static class Program
         {
             if (args.Length == 0 || args.Contains("--help"))
             {
-                Console.WriteLine("Local " + LocalNativeBuild.Version + " same-backend preview: --game <local-game-root> --fl <fixed-native-FL.dll> --state <isolated-tools-directory> [--page <registered-id>] [--background] [--attach] [--agent --writable] [--author-directory <root> --watch] [--language zh-Hans|en] [--export-frame <new.png> --exit-after-export]");
+                Console.WriteLine("Local " + LocalNativeBuild.Version + " same-backend preview: --game <local-game-root> --fl <fixed-native-FL.dll> --state <isolated-tools-directory> [--page <registered-id>] [--background] [--attach] [--agent --writable] [--author-directory <root> --watch] [--language zh-Hans|en] [--stage --target-width <pixels> --target-height <pixels> --ui-scale <preference>] [--export-frame <new.png> --exit-after-export]");
                 return 0;
             }
             string game = Path.GetFullPath(Argument(args, "--game"));

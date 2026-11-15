@@ -25,6 +25,7 @@ public sealed partial class ToolsPage : IDisposable, IToolsDocumentPage
         documents = new UiDocumentService(watch && developmentDirectory != null);
         bindings.BindReadOnly<string>("selection", () => workspace.Selection);
         bindings.BindReadOnly<string>("notice", () => workspace.Notice);
+        bindings.BindReadOnly<bool>("has-notice", () => workspace.Notice.Length > 0, UiInvalidation.Structure);
         bindings.BindReadOnly<string>("reading", () => workspace.ReadingSummary);
         bindings.BindReadOnly<string>("details", () => workspace.NodeDetails);
         bindings.BindReadOnly<string>("layout-details", () => workspace.LayoutDetails);
@@ -47,6 +48,19 @@ public sealed partial class ToolsPage : IDisposable, IToolsDocumentPage
         bindings.BindCommand("toggle-export", () => { exportOpen = !exportOpen; bindings.NotifyChanged("export-open"); });
         bindings.BindCommand("toggle-documents", () => { documentsOpen = !documentsOpen; bindings.NotifyChanged("documents-open"); });
         bindings.BindReadOnly<string>("cost", () => workspace.CostSummary);
+        bindings.BindReadOnly<bool>("owner-timing-supported", () => ToolsCompatibility.OwnerSamplingVersion == 1, UiInvalidation.Structure);
+        bindings.BindReadOnly<string>("owner-timing", () => workspace.OwnerStatsSummary);
+        bindings.BindValue<string>("owner-calls", () => workspace.OwnerSampleCalls, value => workspace.OwnerSampleCalls = value);
+        bindings.BindCommand("owner-timing-read", () => workspace.Execute(() => workspace.ReadOwnerStats()));
+        bindings.BindCommand("owner-timing-request", () => workspace.Execute(() =>
+            workspace.QueueOwnerStats(Guid.NewGuid().ToString("N"), int.Parse(workspace.OwnerSampleCalls, CultureInfo.InvariantCulture))));
+        bindings.BindCommand("owner-timing-stop", () => workspace.Execute(() => workspace.QueueOwnerStats(Guid.NewGuid().ToString("N"), null)));
+        bindings.BindCommand("owner-timing-operate", () => workspace.Execute(() =>
+        {
+            if (workspace.Access != UiToolAccess.Operate || workspace.ConnectionState != "Connected")
+                workspace.Connect(workspace.SelectedHost ?? throw new InvalidOperationException("Select a target first."), UiToolAccess.Operate);
+            workspace.ReadOwnerStats();
+        }));
         bindings.BindReadOnly<string>("cost-details", () => workspace.CostDetails);
         bindings.BindValue<string>("cost-passes", () => workspace.CostPasses, value => workspace.CostPasses = value);
         bindings.BindCommand("cost-read", () => workspace.Execute(() => workspace.ReadCostSample()));
@@ -93,7 +107,7 @@ public sealed partial class ToolsPage : IDisposable, IToolsDocumentPage
     public UiHost Host { get; }
     public ToolsWorkspace Workspace { get; }
     public UiDocumentService Documents => documents;
-    private void OnChanged() => bindings.NotifyChanged("selection", "notice", "reading", "details", "layout-details", "author-source", "highlight", "results", "targets", "nodes", "sampling", "outline", "sample-details", "cost", "cost-details", "has-target", "no-target", "target", "target-choices", "target-source", "instruments-open");
+    private void OnChanged() => bindings.NotifyChanged("selection", "notice", "has-notice", "reading", "details", "layout-details", "author-source", "highlight", "results", "targets", "nodes", "sampling", "outline", "sample-details", "cost", "cost-details", "has-target", "no-target", "target", "target-choices", "target-source", "instruments-open");
     partial void BindDevelopmentActions(UiBindings owner);
     public static string Embedded(string file)
     {
@@ -107,8 +121,10 @@ public sealed partial class ToolsPage : IDisposable, IToolsDocumentPage
         if (disposed) return;
         disposed = true;
         Workspace.Changed -= OnChanged;
-        documents.Dispose();
-        Host.Close();
+        var errors = new List<Exception>();
+        try { documents.Dispose(); } catch (Exception error) { errors.Add(error); }
+        try { Host.Close(); } catch (Exception error) { errors.Add(error); }
         Workspace.UnregisterSelfHost(Host.Session.Identity);
+        if (errors.Count > 0) throw new AggregateException("Tools page cleanup incomplete for Host " + Host.Session.Identity, errors);
     }
 }

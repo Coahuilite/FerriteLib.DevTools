@@ -64,19 +64,29 @@ public sealed class LocalPipeTransport : IDisposable
     }
     private void CloseClient()
     {
-        rpc?.Dispose(); rpc = null;
-        owner.ReleaseClient(client);
-        output?.Dispose(); output = null;
-        pipe.Dispose();
-        reader?.Dispose(); reader = null;
+        var errors = new List<Exception>();
+        void Attempt(string step, Action action)
+        { try { action(); } catch (Exception error) { errors.Add(new InvalidOperationException(step, error)); } }
+        var oldRpc = rpc; rpc = null;
+        var oldOutput = output; output = null;
+        var oldReader = reader; reader = null;
+        string oldClient = client;
         client = "";
+        Attempt("close-pipe-rpc", () => oldRpc?.Dispose());
+        Attempt("release-client " + oldClient, () => owner.ReleaseClient(oldClient));
+        Attempt("close-pipe-output", () => oldOutput?.Dispose());
+        Attempt("close-pipe-stream", pipe.Dispose);
+        Attempt("close-pipe-reader", () => oldReader?.Dispose());
+        if (errors.Count > 0) throw new AggregateException("Pipe client detached with incomplete cleanup.", errors);
     }
     public void Dispose()
     {
         if (disposed) return;
         disposed = true;
-        CloseClient();
-        WriteDescriptor("closed");
+        var errors = new List<Exception>();
+        try { CloseClient(); } catch (Exception error) { errors.Add(error); }
+        try { WriteDescriptor("closed"); } catch (Exception error) { errors.Add(error); }
+        if (errors.Count > 0) throw new AggregateException("Pipe transport closed with incomplete cleanup.", errors);
     }
 
     // A stopped client must not block the UI thread on a full OS pipe buffer.

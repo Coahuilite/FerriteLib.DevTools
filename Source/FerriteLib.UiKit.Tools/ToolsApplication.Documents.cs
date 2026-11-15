@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FerriteLib.UiKit.Kernel;
 using FerriteLib.UiKit.Tools.Transport;
 
@@ -5,6 +6,82 @@ namespace FerriteLib.UiKit.Tools;
 
 public sealed partial class ToolsApplication
 {
+    private readonly Dictionary<int, DocumentCallMeasurement> documentMeasurements = new();
+    private readonly BoundedResults<JsonElement> closedDocumentMeasurements = new(4);
+    private object ReadHostAvailability()
+    {
+        int? identity = workspace.SelectedHost;
+        UiDocumentService? docs = identity.HasValue && previews.TryGetValue(identity.Value, out var preview)
+            ? preview.Page switch { IToolsDocumentPage p => p.Documents, UiPreviewInstance p => p.Documents, _ => null } : null;
+        bool active = identity.HasValue && previews.TryGetValue(identity.Value, out var owned) && owned.Host.Session.IsActive;
+        return new { host = identity, connection = workspace.ConnectionState, access = workspace.Access,
+            ownedPreview = identity.HasValue && previews.ContainsKey(identity.Value),
+            documentOwner = docs != null, documentCallMeasurement = new { built = true, nativeOwner = native,
+                available = native && active && docs?.Snapshots.Count > 0 },
+            coordinateHitTest = new { built = ToolsCompatibility.CoordinateHitTest == 1,
+                nativeOwner = native,
+                connectedTarget = workspace.ConnectionState == "Connected",
+                space = "logical Host-window; desktop input uses stage framebuffer pixels and matching target/view revisions",
+                qualification = "original completed draw; result status/reason decides current point availability" },
+            preview = identity.HasValue && previews.ContainsKey(identity.Value) ? ReadPreviewCapability(identity)
+                : new { kind = "NotOwned", reason = "No Tools-owned preview; external Host availability comes from original hosts/read or connection status." } };
+    }
+    private object StartDocumentMeasurement(int identity)
+    {
+        if (!native) throw new NotSupportedException("Document call measurement requires the real native owner callback.");
+        if (DocumentsFor(identity).Snapshots.Count == 0) throw new NotSupportedException("This preview has no registered author documents.");
+        if (documentMeasurements.TryGetValue(identity, out var running) && running.Enabled)
+            throw new InvalidOperationException("Stop the existing document measurement before starting a new one.");
+        documentMeasurements[identity] = new DocumentCallMeasurement(identity);
+        return ReadDocumentMeasurement(identity);
+    }
+    private object StopDocumentMeasurement(int identity)
+    {
+        if (documentMeasurements.TryGetValue(identity, out var measurement)) measurement.Stop("Stopped");
+        return ReadDocumentMeasurement(identity);
+    }
+    private object ReadDocumentMeasurement(int identity)
+    {
+        if (documentMeasurements.TryGetValue(identity, out var measurement)) return measurement.Read();
+        foreach (JsonElement closed in closedDocumentMeasurements.Snapshot().Reverse())
+            if (closed.GetProperty("host").GetInt32() == identity) return closed;
+        DocumentsFor(identity);
+        return new { host = identity, state = "NotSampled", enabled = false };
+    }
+    private void RetireDocumentMeasurement(int identity)
+    {
+        if (!documentMeasurements.Remove(identity, out var measurement)) return;
+        measurement.Stop("Closed");
+        closedDocumentMeasurements.Add(JsonSerializer.SerializeToElement(measurement.Read(), RpcJson.Options));
+    }
+    private void PumpMeasuredDocuments(int identity, UiHost host)
+    {
+        if (documentMeasurements.TryGetValue(identity, out var measurement) && measurement.Enabled)
+            measurement.Invoke(DocumentsFor(identity), host, reload: false);
+    }
+    private void NoteMeasuredPaint(int identity, UiHost host, UiFrame frame)
+    {
+        if (documentMeasurements.TryGetValue(identity, out var measurement)) measurement.NotePaint(host, frame);
+    }
+    private IReadOnlyList<UiReloadReport> ReloadDocuments(int identity)
+    {
+        UiDocumentService docs = DocumentsFor(identity);
+        return documentMeasurements.TryGetValue(identity, out var measurement) && measurement.Enabled
+            ? measurement.Invoke(docs, previews[identity].Host, reload: true)! : docs.ReloadAll();
+    }
+    public object ReadFrameFacts(int? identity)
+    {
+        UiDocumentService? docs = null;
+        if (identity.HasValue && previews.TryGetValue(identity.Value, out var preview))
+            docs = preview.Page switch { IToolsDocumentPage p => p.Documents, UiPreviewInstance p => p.Documents, _ => null };
+        bool sameTarget = workspace.SelectedHost == identity;
+        return new { host = identity, documents = docs?.Snapshots.Select(SourceFacts).ToArray(),
+            preview = ReadPreviewCapability(identity),
+            window = ReadWindowLayout(identity),
+            documentCalls = identity.HasValue && documentMeasurements.TryGetValue(identity.Value, out var calls) ? calls.Read() : null,
+            diagnostics = sameTarget ? workspace.RetainedDiagnostics : null, selection = sameTarget ? workspace.ReadHighlight() : null,
+            geometrySource = "original Host retained diagnostics / last draw selection; null means not sampled, never inferred" };
+    }
     private UiReloadReport? lastSelectedDocumentReport;
     private long lastSelectedDocumentRevision = -1;
     private int? lastDocumentHost;
@@ -55,13 +132,13 @@ public sealed partial class ToolsApplication
     private void ReloadSelectedDocuments()
     {
         int identity = workspace.SelectedHost ?? throw new InvalidOperationException("Select a preview first.");
-        UiDocumentService docs = DocumentsFor(identity);
-        var reports = docs.ReloadAll();
+        var reports = ReloadDocuments(identity);
         workspace.Report(string.Join("\n", reports.Select(report => report.ToString())));
         workspace.RefreshSource();
     }
     public void Tick()
     {
+        RetireClosedWindowShells();
         workspace.Tick();
         int? selected = workspace.SelectedHost;
         if (!selected.HasValue || !previews.TryGetValue(selected.Value, out var owned)) return;

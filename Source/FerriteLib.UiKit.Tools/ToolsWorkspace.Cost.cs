@@ -35,7 +35,7 @@ public sealed partial class ToolsWorkspace
         UiToolRequestResult result = RequireConnection().QueueCostSample(requestId, new UiCostSampleRequest(passes));
         costRequest = result;
         Remember(result); // Same original semantic/cost ledger, not a second request owner.
-        Report(result.Status + " · " + result.Reason);
+        Report(RequestFeedback(result));
         return result;
     }
 }

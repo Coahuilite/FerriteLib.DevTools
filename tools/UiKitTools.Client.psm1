@@ -19,6 +19,10 @@ function Start-UiKitTools {
         [string] $Page = 'tools.components',
         [ValidateRange(320,4096)][int] $Width = 1120,
         [ValidateRange(240,4096)][int] $Height = 760,
+        [switch] $Stage,
+        [int] $TargetWidth = 1920,
+        [int] $TargetHeight = 1080,
+        [float] $UiScale = 1,
         [switch] $Writable
     )
     $start = [System.Diagnostics.ProcessStartInfo]::new('dotnet')
@@ -43,6 +47,7 @@ function Start-UiKitTools {
         IncludeViewport = [bool]($GameRoot -or $PSBoundParameters.ContainsKey('Page'))
         Agent = [bool]$GameRoot; Watch = $Watch; Attach = $Attach
         Background = $Background; Writable = $Writable
+        Stage = $Stage; TargetWidth = $TargetWidth; TargetHeight = $TargetHeight; UiScale = $UiScale
     }
     if ($Documents) { $options.Documents = (Resolve-Path -LiteralPath $Documents).Path }
     if ($GameRoot) { $options.GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path }
@@ -87,17 +92,56 @@ function Receive-UiKitTools {
     )
     if ($null -eq $Connection.PendingRead) { throw 'No response is pending.' }
     if (-not $Connection.PendingRead.Wait($TimeoutMs)) {
-        throw "Timed out awaiting JSON-RPC $($Connection.LastRequestId). Receive the pending response, then query requests/result with the same action requestId; no action was retried."
+        throw "Timed out awaiting transport JSON-RPC id $($Connection.LastRequestId); this did not cancel the action or prove it has not executed. Receive the pending response, then query requests/result with the original action requestId. Do not replay, reconnect to recover an action, or substitute a US OperationId."
     }
     $line = $Connection.PendingRead.Result
     $Connection.PendingRead = $null
     if ($null -eq $line) {
         $diagnostic = if ($Connection.StandardError.IsCompleted) { $Connection.StandardError.Result } else { '' }
-        throw "Tools stream closed. $diagnostic"
+        throw "Tools stream closed awaiting transport JSON-RPC id $($Connection.LastRequestId). An unreceived action result is unknown, not cancelled; inspect actual business state and do not replay under a new requestId or connection. $diagnostic"
     }
     $response = $line | ConvertFrom-Json -AsHashtable -Depth 32
     if ($response.id -ne $Connection.LastRequestId) { throw 'Unexpected response id; stop this connection rather than replaying an operation.' }
     $response
+}
+
+function Get-UiKitToolsHit {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] $Connection,
+        [Parameter(Mandatory)][int] $HostId,
+        [Parameter(Mandatory)][ValidateSet('HostWindow','Desktop')][string] $Space,
+        [Parameter(Mandatory)][float] $X,
+        [Parameter(Mandatory)][float] $Y
+    )
+    if (-not [float]::IsFinite($X) -or -not [float]::IsFinite($Y)) { throw 'Coordinates must be finite.' }
+    # Never connect, capture, retarget, select or retry as a side effect of reading a point.
+    $info = Invoke-UiKitTools $Connection tools/info
+    if ($info.ContainsKey('error')) { return $info }
+    if (-not $info.result.ContainsKey('coordinateHitTest') -or $info.result.coordinateHitTest -ne 1) { throw 'This Tools build does not expose coordinate-hit v1. Use its explicit paired build.' }
+    if ($Space -eq 'HostWindow') {
+        return Invoke-UiKitTools $Connection targets/hit-test @{host=$HostId;x=$X;y=$Y}
+    }
+    $stage = Invoke-UiKitTools $Connection stage/read
+    if ($stage.ContainsKey('error')) { return $stage }
+    Invoke-UiKitTools $Connection stage/hit-test @{host=$HostId;x=$X;y=$Y;
+        targetRevision=$stage.result.targetRevision;viewRevision=$stage.result.viewRevision}
+}
+
+function Select-UiKitToolsHit {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] $Connection,
+        [Parameter(Mandatory)][int] $HostId,
+        [Parameter(Mandatory)][float] $X,
+        [Parameter(Mandatory)][float] $Y
+    )
+    if (-not [float]::IsFinite($X) -or -not [float]::IsFinite($Y)) { throw 'Coordinates must be finite.' }
+    # Explicit write, desktop framebuffer pixels. Stale/nonhit leaves selection intact.
+    $stage = Invoke-UiKitTools $Connection stage/read
+    if ($stage.ContainsKey('error')) { return $stage }
+    Invoke-UiKitTools $Connection stage/select-at @{host=$HostId;x=$X;y=$Y;
+        targetRevision=$stage.result.targetRevision;viewRevision=$stage.result.viewRevision}
 }
 
 function Stop-UiKitTools {
@@ -107,7 +151,7 @@ function Stop-UiKitTools {
         $Connection.Pipe.Dispose()
         return # Detach only. Never close the human-owned preview window.
     }
-    # EOF allows the Tools owner to cancel queued requests and dispose its own resources.
+    # EOF closes unattempted pending requests and disposes owned resources; completed business is not undone.
     # Never kill a user process or close another pane.
     $Connection.Process.StandardInput.Close()
     if (-not $Connection.Process.WaitForExit(10000)) {
@@ -165,4 +209,4 @@ function Connect-UiKitTools {
     } catch { $pipe.Dispose(); throw }
 }
 
-Export-ModuleMember -Function Start-UiKitTools, Connect-UiKitTools, Find-UiKitTools, Invoke-UiKitTools, Receive-UiKitTools, Stop-UiKitTools
+Export-ModuleMember -Function Start-UiKitTools, Connect-UiKitTools, Find-UiKitTools, Invoke-UiKitTools, Receive-UiKitTools, Stop-UiKitTools, Get-UiKitToolsHit, Select-UiKitToolsHit

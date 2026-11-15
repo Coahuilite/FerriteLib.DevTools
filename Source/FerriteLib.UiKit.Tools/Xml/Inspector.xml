@@ -1,6 +1,8 @@
 <!-- Primary: the original preview stays beside this sidebar. Secondary: select a real node and read
      its UiKit layout. Tertiary: source/reload and full facts. Vanilla geometry: 12/6 gaps, 28px controls,
-     normal existing text; no new theme, CSS box model or per-frame tree capture. -->
+     normal existing text; no new theme, CSS box model or per-frame tree capture.
+     Feedback stays visible without opening author sources; long context uses the existing facts scroll.
+     This is native FL XML / UiTheme.Vanilla, not a web surface or a Tailwind component. -->
 <UiPage Schema="2" Source="coahuilite.ferritelib.uikit.tools/inspector">
   <Surface Id="inspector" Padding="12" Gap="6" Fill="true">
     <Row Id="inspect-actions" Padding="0" Gap="6" Height="28">
@@ -15,12 +17,13 @@
     </Scroll>
     <Scroll Id="inspector-detail-scroll" Fill="true" Padding="0" Gap="6">
       <Column Id="selected-facts" Padding="0" Gap="12">
+        <Widget Id="notice" Kind="text/wrapped" Bind="notice" VisibleBind="has-notice" />
         <Widget Id="layout-details" Kind="text/wrapped" Bind="layout-details" />
         <Column Id="source-facts" Padding="0" Gap="6" VisibleBind="documents-open">
           <Widget Id="author-source" Kind="text/wrapped" Bind="author-source" />
-          <Widget Id="notice" Kind="text/wrapped" Bind="notice" />
         </Column>
         <Widget Id="technical-details" Kind="input/checkbox" Label="状态与完整技术事实" Bind="technical-details" />
+        <Widget Id="reading" Kind="text/wrapped" Bind="reading" Emphasis="Muted" VisibleBind="technical-details" />
         <Widget Id="details" Kind="text/wrapped" Bind="details" VisibleBind="technical-details" />
       </Column>
     </Scroll>

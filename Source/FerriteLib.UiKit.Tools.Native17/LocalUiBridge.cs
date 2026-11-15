@@ -11,6 +11,8 @@ using Waylith;
 using Waylith.Assets;
 using Waylith.Rendering;
 using Waylith.UnityCompat;
+using RimWorldWaylith.Rendering;
+using System.Text.Json;
 
 namespace FerriteLib.UiKit.Tools.Native17;
 
@@ -34,8 +36,11 @@ internal sealed class LocalUiBridge : IDisposable
     private bool featureOwnsHost;
     private bool assetsMounted;
     private NativeFrameExporter? frameExporter;
+    private CameraTextureBaker? uiBaker;
+    private VirtualStage? virtualStage;
     private bool exitAfterExport;
     private bool previousEndOfFrameDrive;
+    private bool endOfFrameDriveChanged;
     private bool disposed;
 
     internal static int Run(string[] args, string game, string input, string state, TextWriter output)
@@ -44,18 +49,29 @@ internal sealed class LocalUiBridge : IDisposable
         Waylith.Logging.FileLog.SetDirectory(state);
         int width = ReadExtent(args, "--width", 1120, 320);
         int height = ReadExtent(args, "--height", 760, 240);
-        int result;
-        using (var app = new EngineApplication(new EngineApplicationOptions
+        int result = 1;
+        var errors = new List<Exception>();
+        EngineApplication? app = null;
+        LocalUiBridge? bridge = null;
+        try
         {
-            Title = "FerriteLib UiKit Tools · local 1.7 preview", InitialWindowSize = new int2(width, height),
-            HideWindow = args.Contains("--background"),
-            ShowCrashDialog = false, EnableVideoDecode = false, AudioBackend = null
-        }))
-        using (var bridge = new LocalUiBridge(app))
-        {
+            app = new EngineApplication(new EngineApplicationOptions
+            {
+                Title = "FerriteLib UiKit Tools · local 1.7 preview", InitialWindowSize = new int2(width, height),
+                HideWindow = args.Contains("--background"),
+                ShowCrashDialog = false, EnableVideoDecode = false, AudioBackend = null
+            });
+            bridge = new LocalUiBridge(app);
             bridge.Initialize(args, game, input, state, output);
             result = app.RunLoop();
         }
+        catch (Exception error) { errors.Add(error); }
+        finally
+        {
+            try { bridge?.Dispose(); } catch (Exception error) { errors.Add(error); }
+            try { app?.Dispose(); } catch (Exception error) { errors.Add(error); }
+        }
+        if (errors.Count > 0) throw new AggregateException("Independent UI run/cleanup failed; original and cleanup causes retained.", errors);
         Stage("independent-engine-exited-and-dispose-returned");
         return result;
     }
@@ -95,7 +111,8 @@ internal sealed class LocalUiBridge : IDisposable
         host = Activator.CreateInstance(ui.GetType("RimWorldWaylith.Imgui.ImGuiHost", true)!, app, app.RenderContext!.FramesInFlight + 2)!;
         Stage("real-imgui-host");
         Type backendType = ui.GetType("RimWorldWaylith.Imgui.ImGuiGuiBackend", true)!;
-        object backend = Activator.CreateInstance(backendType, host, null)!;
+        uiBaker = new CameraTextureBaker(app.GraphicsDevice!, app.RenderContext!);
+        object backend = Activator.CreateInstance(backendType, host, uiBaker)!;
         GuiBackend.Current = (IGuiBackend)backend;
         InitializeUiLanguage(game, ToolsApplication.StartupLanguage(args));
         TextMeshProBackend.Current = (ITextMeshProBackend)host.GetType().GetProperty("TmpFontBackend")!.GetValue(host)!;
@@ -121,8 +138,16 @@ internal sealed class LocalUiBridge : IDisposable
         else { tools.Open(initialPage); initialHost = tools.LastOpenedHost; }
         surface = new GameObject("FerriteLib.Tools.IsolatedUi");
         behaviour = surface.AddComponent<PreviewBehaviour>();
-        frameExporter = new NativeFrameExporter(app, behaviour.StartCoroutine, behaviour.StopCoroutine, () => behaviour.ActiveHost, game, inputPath);
+        frameExporter = new NativeFrameExporter(app, behaviour.StartCoroutine, behaviour.StopCoroutine, () => behaviour.ActiveHost, game, inputPath, uiBaker);
         tools.FrameExporter = frameExporter;
+        virtualStage = new VirtualStage(app, runtime, uiBaker, tools, frameExporter, backend);
+        tools.Stage = virtualStage; behaviour.Stage = virtualStage;
+        frameExporter.StageSource = () => virtualStage.Enabled ? new { stage = virtualStage.Read(), authorAndGeometry = tools.ReadFrameFacts(behaviour.ActiveHost?.Session.Identity) } : null;
+        if (args.Contains("--stage"))
+            virtualStage.Configure(JsonSerializer.SerializeToElement(new {
+                width = args.Contains("--target-width") ? int.Parse(Program.Argument(args, "--target-width")) : 1920,
+                height = args.Contains("--target-height") ? int.Parse(Program.Argument(args, "--target-height")) : 1080,
+                uiScale = args.Contains("--ui-scale") ? float.Parse(Program.Argument(args, "--ui-scale"), System.Globalization.CultureInfo.InvariantCulture) : 1f }));
         string framePath = args.Contains("--export-frame") ? Program.Argument(args, "--export-frame") : Path.Combine(state, "frame-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + ".png");
         behaviour.Initialize(tools, app, initialHost, inspectorHost, frameExporter, framePath);
         tools.ViewportReader = () => new { windowWidth = app.Window.Width, windowHeight = app.Window.Height,
@@ -142,6 +167,7 @@ internal sealed class LocalUiBridge : IDisposable
         app.FrameRenderer.AddFeature(frameExporter);
         previousEndOfFrameDrive = UnityStubs.EndOfFrame.DrivenByHost;
         UnityStubs.EndOfFrame.DrivenByHost = true;
+        endOfFrameDriveChanged = true;
         app.FrameEnqueued += EndFrame;
         exitAfterExport = args.Contains("--exit-after-export");
         if (args.Contains("--export-frame")) frameExporter.Request(framePath);
@@ -155,6 +181,7 @@ internal sealed class LocalUiBridge : IDisposable
         app.PrePollEvents += BeforePoll;
         app.OnUpdate += Update;
         app.BeforeGraphicsShutdown += Shutdown;
+        LocalNativeBuild.RequireLoadedIdentity();
         Stage("uikit-pages-and-real-render-feature");
     }
     private static Action<T> BindBuild<T>(Action build) => _ => build();
@@ -208,6 +235,7 @@ internal sealed class LocalUiBridge : IDisposable
         input.Invoke(dispatch, new[] { host });
         runtime.Update(Waylith.Time.DeltaTime, Waylith.Time.Elapsed); // Only this isolated Tool MonoBehaviour exists.
         frameExporter?.Tick();
+        virtualStage?.Tick();
         if (exitAfterExport && frameExporter?.IsTerminal == true) app.Quit(frameExporter.Succeeded ? 0 : 1);
         if (tools!.ExitRequested || rpc?.IsClosed == true) app.Quit(0);
     }
@@ -218,35 +246,57 @@ internal sealed class LocalUiBridge : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        var errors = new List<Exception>();
+        void Attempt(string step, Action action)
+        {
+            try { action(); }
+            catch (Exception error)
+            {
+                var cause = new InvalidOperationException(step, error);
+                errors.Add(cause);
+            }
+        }
         app.PrePollEvents -= BeforePoll; app.OnUpdate -= Update; app.BeforeGraphicsShutdown -= Shutdown;
         app.FrameEnqueued -= EndFrame;
-        UnityStubs.EndOfFrame.DrivenByHost = previousEndOfFrameDrive;
-        rpc?.Dispose();
-        pipe?.Dispose();
-        behaviour?.Dispose(); tools?.Dispose();
-        if (surface != null) UnityEngine.Object.DestroyImmediate(surface);
+        if (endOfFrameDriveChanged) UnityStubs.EndOfFrame.DrivenByHost = previousEndOfFrameDrive;
+        Attempt("dispose-stdio", () => rpc?.Dispose());
+        Attempt("dispose-pipe", () => pipe?.Dispose());
+        // The author shell releases its Host/capture before the borrowed execution is disposed.
+        Attempt("dispose-tools-preview-owners", () => tools?.Dispose());
+        Attempt("dispose-native-preview-executions", () => behaviour?.Dispose());
+        Attempt("dispose-virtual-stage", () => virtualStage?.Dispose());
+        if (surface != null) Attempt("destroy-preview-surface", () => UnityEngine.Object.DestroyImmediate(surface));
         if (inputBridge != null)
         {
             foreach (string name in new[] { "OnCursorPos", "OnMouseButton", "OnScroll", "OnKey", "OnChar", "OnFocus" })
-            {
+                Attempt("detach-input " + name, () => {
                 EventInfo evt = app.Window.GetType().GetEvent(name)!;
                 MethodInfo handler = inputBridge.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
                 evt.RemoveEventHandler(app.Window, Delegate.CreateDelegate(evt.EventHandlerType!, inputBridge, handler));
-            }
+                });
             UnityStubs.Internal.KeyboardLayout.LabelProvider = null;
         }
         if (dispatch != null && Keyboard.current != null)
         {
-            MethodInfo handler = dispatch.GetType().GetMethod("OnTextInput", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            Keyboard.current.onTextInput -= (Action<char>)Delegate.CreateDelegate(typeof(Action<char>), dispatch, handler);
+            Attempt("detach-text-input", () => {
+                MethodInfo handler = dispatch.GetType().GetMethod("OnTextInput", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                Keyboard.current.onTextInput -= (Action<char>)Delegate.CreateDelegate(typeof(Action<char>), dispatch, handler);
+            });
         }
-        (ime as IDisposable)?.Dispose();
+        Attempt("dispose-ime", () => (ime as IDisposable)?.Dispose());
         GuiBackend.Current = null;
         TextMeshProBackend.Current = null;
         Verse.LanguageDatabase.activeLanguage = Verse.LanguageDatabase.defaultLanguage = null;
-        if (!featureOwnsHost) (host as IDisposable)?.Dispose();
-        if (assetsMounted) ContentPack.Use(null, null, new Dictionary<string, string>());
-        Stage("closed-ui-input-backends-assets; host-owner=" + (featureOwnsHost ? "engine-feature" : "bridge-partial-init"));
+        if (!featureOwnsHost) Attempt("dispose-partial-init-imgui-host", () => (host as IDisposable)?.Dispose());
+        Attempt("dispose-ui-baker", () => uiBaker?.Dispose());
+        if (assetsMounted) Attempt("unmount-assets", () => ContentPack.Use(null, null, new Dictionary<string, string>()));
+        try
+        {
+            Stage((errors.Count == 0 ? "closed-ui-input-backends-assets" : "ui-cleanup-incomplete")
+                + "; host-owner=" + (featureOwnsHost ? "engine-feature" : "bridge-partial-init"));
+        }
+        catch (Exception error) { errors.Add(new InvalidOperationException("write-cleanup-diagnostic", error)); }
+        if (errors.Count > 0) throw new AggregateException("Local UI bridge cleanup incomplete; independent exits attempted once.", errors);
     }
 }
 

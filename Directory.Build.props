@@ -2,4 +2,23 @@
   <!-- Scripts take explicit fixed inputs; direct MSBuild may use private local paths. -->
   <Import Project="$(MSBuildThisFileDirectory)FerriteLib.local.props"
           Condition="Exists('$(MSBuildThisFileDirectory)FerriteLib.local.props')" />
+  <!-- Explicit build capability, never negotiated by loading a second carrier. -->
+  <PropertyGroup Condition="'$(ToolsOwnerSampling)' == 'true'">
+    <DefineConstants>$(DefineConstants);FER_OWNER_SAMPLING</DefineConstants>
+  </PropertyGroup>
+  <Target Name="RequireOwnerSamplingProfile" BeforeTargets="PrepareForBuild" Condition="'$(ToolsOwnerSampling)' == 'true'">
+    <Error Condition="'$(ToolsProfile)' != 'Current09'" Text="ToolsOwnerSampling requires Current09 and a paired OwnerSamplingVersion=1 carrier." />
+  </Target>
+  <PropertyGroup Condition="'$(ToolsWindowShell)' == 'true'">
+    <DefineConstants>$(DefineConstants);FER_WINDOW_SHELL</DefineConstants>
+  </PropertyGroup>
+  <Target Name="RequireWindowShellProfile" BeforeTargets="PrepareForBuild" Condition="'$(ToolsWindowShell)' == 'true'">
+    <Error Condition="'$(ToolsProfile)' != 'Current09'" Text="ToolsWindowShell requires the explicitly paired Current09 shell-v1 carrier." />
+  </Target>
+  <PropertyGroup Condition="'$(ToolsCoordinateHitTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);FER_COORDINATE_HIT</DefineConstants>
+  </PropertyGroup>
+  <Target Name="RequireCoordinateHitProfile" BeforeTargets="PrepareForBuild" Condition="'$(ToolsCoordinateHitTest)' == 'true'">
+    <Error Condition="'$(ToolsProfile)' != 'Current09' Or '$(ToolsWindowShell)' != 'true'" Text="ToolsCoordinateHitTest requires the explicit Current09 WindowShell build and paired coordinate-hit carrier." />
+  </Target>
 </Project>

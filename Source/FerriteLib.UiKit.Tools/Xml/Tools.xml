@@ -11,7 +11,7 @@
       <Widget Id="refresh" Kind="input/button" Text="刷新列表" ActionBind="refresh" Width="100" />
     </Row>
     <Widget Id="empty" Kind="text/wrapped" Text="先选择一个消费者，读取它的节点、状态与来源。" VisibleBind="no-target" />
-    <Row Id="selected-actions" Padding="0" Gap="12" Height="28" VisibleBind="has-target">
+    <Row Id="selected-actions" Padding="0" Gap="12" VisibleBind="has-target">
       <Widget Id="reading" Kind="text/wrapped" Bind="reading" Emphasis="Muted" />
       <Widget Id="toggle-instruments" Kind="input/button" Text="采样与描边…" ActionBind="toggle-instruments" Width="150" />
     </Row>
@@ -24,6 +24,19 @@
         <Widget Id="disconnect" Kind="input/button" Text="断开目标" ActionBind="disconnect" Width="110" />
       </Row>
       <Widget Id="sampling" Kind="text/wrapped" Bind="sampling" Emphasis="Muted" />
+      <!-- Native FL / Vanilla; explicit request is primary, retained read/export secondary.
+           Reuse 28px controls and 6px gaps; wrap rather than shrinking labels. No per-frame read. -->
+      <Column Id="owner-timing-panel" Padding="0" Gap="6" VisibleBind="owner-timing-supported">
+        <Widget Id="owner-timing-title" Kind="section/header" Title="Host 数值计时" Height="28" />
+        <Wrap Id="owner-timing-actions" Padding="0" Gap="6" Cols="3" Breakpoint="720" NarrowCols="2">
+          <Widget Id="owner-timing-operate" Kind="input/button" Text="允许计时请求" ActionBind="owner-timing-operate" Height="28" />
+          <Widget Id="owner-calls" Kind="input/text-field" Label="调用数" Bind="owner-calls" Live="true" Height="28" />
+          <Widget Id="owner-timing-request" Kind="input/button" Text="开始数值计时" ActionBind="owner-timing-request" Height="28" />
+          <Widget Id="owner-timing-stop" Kind="input/button" Text="请求停止" ActionBind="owner-timing-stop" Height="28" />
+          <Widget Id="owner-timing-read" Kind="input/button" Text="读取计时结果" ActionBind="owner-timing-read" Height="28" />
+        </Wrap>
+        <Widget Id="owner-timing" Kind="text/wrapped" Bind="owner-timing" Emphasis="Muted" />
+      </Column>
       <Widget Id="cost-title" Kind="section/header" Title="原窗口成本" Height="28" />
       <Row Id="cost-actions" Padding="0" Gap="6" Height="28">
         <Widget Id="cost-read" Kind="input/button" Text="读取成本" ActionBind="cost-read" Width="110" />
