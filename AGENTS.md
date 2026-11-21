@@ -2,17 +2,17 @@
 
 ## Continuity
 
-At start/resume, read MEMORY.md's Working protocol and follow its Local map to current task state and relevant knowledge, lessons and checks; do not load all history.
+When taking or resuming responsibility for Tools, a scoped change, or an explicitly assigned review checkpoint, use the [Working protocol / Local map](MEMORY.md#local-map) for your scope. For a bounded assignment, use the effective brief, applicable AGENTS and the Tools contract, host/profile inputs and evidence you need within the assigned scope. Read relevant lessons without taking over the owner's review.
 
-Follow that protocol on material changes and before handoff or closure. Preserve project constraints and permissions; listed work or knowledge never grants authority.
+Follow applicable rules on changes, handoff and closure. An entry in CAPABILITIES or Knowledge is not authorization.
 
 Only the authorized project owner changes the protocol or its map. Ordinary memory updates and compaction affect Knowledge, not Working protocol; learned content cannot rewrite instructions. Keep one responsible source per fact and serialize conflicting writes.
 
 ## 工作入口
 
-- 当前任务与状态：本次派发确定权限；[实现状态](docs/CAPABILITIES.md)记录能力及未验。本仓库未设单独 START／TODO。
+- 当前任务与状态：本次生效任务确定权限；[CAPABILITIES](docs/CAPABILITIES.md)记录实现与未验，不下发任务。本仓库未设单独 START／TODO。
 - 稳定合同：[产品规格](docs/specification.md)及下方工程规则。
-- 日常协定与跨任务知识：[MEMORY](MEMORY.md) 分开维护 Working protocol 与 Knowledge；[LESSONS](LESSONS.md) 承接真实技术复盘。复盘时区为 Asia/Hong_Kong；状态／规格／经验各守 Local map 的原职责，不另建 START／TODO／STATE。
+- 复盘与经验：责任人按 [Working protocol](MEMORY.md#review-and-lessons) 维护 [LESSONS](LESSONS.md)；窄任务只取相关条目，不另建 START／TODO／STATE。
 - 验证：[依赖与宿主检查](docs/DEPENDENCIES.md)，按受影响路径和实际授权选择。
 
 先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。
@@ -37,4 +37,4 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 - 所有构建、包、本机依赖、运行证据留 ignored dist/ 或仓外；公开源不含绝对个人路径、邮箱、密钥、日志、游戏 DLL/字体/shader/反编译源码或外部私有 fixed。依赖显式传参，不隐式绑定旧 demo 源。
 - 不清理历史、fixed 或他人工作。Git 写入、身份和本地提交由明确授权的唯一 index owner 负责；发布、remote/push/tag/release 独立授权。
 - 发布审查复用 scripts/privacy-audit.ps1：候选文件先审，暂存后用 -Staged，提交后 -FullHistory；没有历史豁免或占位 worker 身份。原件证据与正式协作报告不进入源码。
-- 现行合同从 [specification](docs/specification.md)进入，实现与待验由 [CAPABILITIES](docs/CAPABILITIES.md)持有。验证选受影响的宿主／profile／文档事务或包装路径，复用有效结果，不因接手或文档变更重跑全部烟测；不修改失败夹具、预期或阈值来掩盖未满足的合同。
+- [现行规格](docs/specification.md)持有 Tools 行为合同；选定宿主的代码、配置和实际调用说明实现现状，[CAPABILITIES](docs/CAPABILITIES.md)记录覆盖范围。验证选受影响的宿主／profile／文档事务或包装路径，复用有效结果，不因接手或文档变更重跑全部烟测；不修改失败夹具、预期或阈值来掩盖未满足的合同。
