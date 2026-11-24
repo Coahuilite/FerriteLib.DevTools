@@ -4,19 +4,30 @@
 
 | 内容 | 入口与用途 |
 |---|---|
-| 独立 Offline：根有 `UiKitTools.Client.psm1`、`headless/`，本轮另有 `native17/` | 在包根导入客户端，显式指定外置依赖；下面给出完整 US r6／FL v3 示例 |
+| 公开 Offline：根有 `headless/` 与 `identity.json` | 用实际随包的 Headless DLL，显式传配对的 neutral 载体 |
+| 本机 fixed Offline：可另有 `native17/` 与 `checks/` | 依包内记录与配对输入使用；旧 US r6／FL v3 完整窗口见本机段 |
 | 独立 Game17：根有 `FerriteLibUiKitTools/` | 游戏内开发工具伴随包，不是脱机可执行宿主；见“Game17 包” |
 | 完整 workbench：根同时有 `Start-UiKitWorkbench.ps1`、`workbench.json` | 启动器按 manifest 的 profile 选依赖；见末尾“完整 workbench 与历史固定组合” |
 
 两个独立包的源码归档都是根部 `source-form.zip`，其中有 `docs/USE.md`。它们不提供根部 workbench 启动器、manifest 或 `sources/` 目录。
 
-当前源文档含 2026-11-08 事后规格／协议对账及有界子树用法；r15 双包及归档仍是冻结版本，未随本次改写。r13 原运行、r14 用法修复、r15 源账／包装及 PM 已核收范围、用户待验统一见[能力表](CAPABILITIES.md#证据与使用入口)。本页原默认命令及旧入口条件保持。
+当前源文档含 2026-11-08 事后规格／协议对账及有界子树用法；r15 双包及归档仍是冻结版本，未随本次改写。r13 原运行、r14 用法修复、r15 源账／包装及 PM 已核收范围、用户待验统一见[能力表](CAPABILITIES.md#证据与使用入口)。已有 fixed 包的默认命令及旧入口条件保持。
 
-## 独立 Offline：打开当前 US r6 正式完整窗口
+## 公开 Offline：以 Headless 打开组件页
 
-在 **pwsh 7 交互会话**中进入独立 Offline 包根；不要在 Game17 包根、源码仓库根或解压后的源码根执行本段。需要已有 .NET 10，以及可用的本机 RimWorld 1.7 GUI／字体／shader 资源。
+解压公开 Offline ZIP，进入同时包含 `headless/` 和 `identity.json` 的包根。需要 .NET 10 与匹配 `identity.json` 中 profile 和 ToolsCompatibility 的外置 neutral DLL。
 
-本轮包内 `checks/US-r6-FL-v3.inputs.json` 已填写成功调用所用的真实 FL v3 native17 DLL、US r6 WindowPreview DLL、本机 GameRoot、独立 state 根及模块身份。下面直接读取该记录，无需手拼依赖路径；它只服务于这个文档示例，不增加产品启动器或自动载体协商。跨机使用时，先替换记录中的外置路径／state 根，选同一套匹配依赖并核身份。Tools 包不包含 FL、US、游戏 DLL、字体或 shader。
+```text
+dotnet headless/FerriteLib.UiKit.Tools.Headless.dll --fl "<fixed-neutral.dll>"
+```
+
+此入口使用 stdio JSON-RPC。使用随包 `UiKitTools.Client.psm1` 时，在 pwsh 7 中把同一个 DLL 路径传给 `-ServerDll`，把 neutral DLL 传给 `-FerriteLibDll`。公开包没有 native17、游戏资源或本机输入记录；Headless 只覆盖结构和状态，不用于验证真实绘制。
+
+## 本机 fixed Offline：打开 US r6 正式完整窗口
+
+在 **pwsh 7 交互会话**中进入含下述输入记录与 native17 的旧本机 fixed Offline 包根；不要在 Game17 包根、源码仓库根或解压后的源码根执行本段。需要已有 .NET 10，以及可用的本机 RimWorld 1.7 GUI／字体／shader 资源。
+
+该本机 fixed 包内的 `checks/US-r6-FL-v3.inputs.json` 已填写成功调用所用的真实 FL v3 native17 DLL、US r6 WindowPreview DLL、本机 GameRoot、独立 state 根及模块身份。下面直接读取该记录，无需手拼依赖路径；它只服务于这个文档示例，不增加产品启动器或自动载体协商。跨机使用时，先替换记录中的外置路径／state 根，选同一套匹配依赖并核身份。Tools 包不包含 FL、US、游戏 DLL、字体或 shader。
 
 ```powershell
 $packageRoot = (Get-Location).Path
@@ -87,7 +98,7 @@ try {
 
 现有游戏内入口为 Mod 设置中的 “Open UiKit Tools · Ctrl+F8” 或 Ctrl+F8，依原游戏 Window 生命周期关闭。About 声明独立 FerriteLib 0.9 依赖；实际还须满足本构建的 StatusRevision、WindowShell／selection／coordinate 能力及相容游戏依赖。FL carrier-v3 是配对参考／运行载体，不是完整可安装 mod；不能把脱机 provider 或另一目标 DLL 混入游戏加载集。
 
-本轮 Game17 只完成构建与独立包装，未安装、未运行游戏或物理输入。这里不要求启动游戏。US 游戏包与本包分开交付，位置／US DLL 身份在 `checks/US-r6-FL-v3.inputs.json`；不要用它替换离线 WindowPreview provider。
+以往 Game17 fixed 证据只覆盖构建与包装；实际游戏运行与物理输入另验。US 游戏包始终独立交付；旧本机 fixed 才有 `checks/US-r6-FL-v3.inputs.json` 记录其位置和 DLL 身份。不要用 US 游戏 DLL 替换离线 WindowPreview provider。
 
 ## 当前配对与旧调用条件
 
@@ -227,10 +238,10 @@ $c = Start-UiKitTools -ServerDll '<当时窗壳Tools包>/native17/FerriteLib.UiK
 
 ## 源码、包装与证据位置
 
-独立包用 `source-form.zip`，解压后是 `Source/`、`docs/USE.md`、脚本／项目／许可等实际源；根 `source-files.txt` 列清单。根 USE 与归档内docs/USE来自同一源码文档。源码仓库的当前文档是 `docs/USE.md`，客户端在 `tools/UiKitTools.Client.psm1`，不是仓库根；运行首段示例仍要进入独立Offline包根。
+独立包用 `source-form.zip`，解压后是 `Source/`、`docs/USE.md`、脚本／项目／许可等实际源；根 `source-files.txt` 列清单。根 USE 与归档内docs/USE来自同一源码文档。源码仓库的当前文档是 `docs/USE.md`，客户端在 `tools/UiKitTools.Client.psm1`，不是仓库根；运行公开示例需要进入解压后的公开 Offline 包根。
 
-完整workbench才用其 `sources/Tools-source.zip`、`sources/<Profile>/FerriteLib-source.zip`、`sources/Author-source.zip` 及各自identity。两种布局不能混称。独立包metadata里的sourceRoot／build路径是实际制作来源，不是承诺在别的机器存在。
+完整workbench才用其 `sources/Tools-source.zip`、`sources/<Profile>/FerriteLib-source.zip`、`sources/Author-source.zip` 及各自identity。两种布局不能混称。本机 fixed 的 identity 可记录制作来源和外置路径；公开 identity 不携带这些路径。
 
-从源码构建／包装的参数详见归档中的 `docs/DEPENDENCIES.md`；源码仓库可读同一文件。`stage-tools.ps1` 分别生产独立Offline／Game17，`stage-workbench.ps1` 才生产完整workbench，StageDirectory只接受本Tools根dist下新目录，不覆盖fixed。文档修订可用既有stage入口从未变构建目录包装，无需重建DLL；`-CheckDirectory` 携带本机示例输入记录到包内checks。本轮GUIDE／identity／输入记录列准确DLL和原r13证据；源码中的构建默认输出仍为 `dist/build/<Configuration>/<Profile>/`，显式输出根按实际参数。
+从源码构建／包装的参数详见归档中的 `docs/DEPENDENCIES.md`；源码仓库可读同一文件。`pack-release.mjs` 从公开构建生成 Offline／Game17 ZIP；`stage-tools.ps1` 与 `stage-tools.mjs` 分别生产本机 fixed Offline／Game17，`stage-workbench.ps1` 与 `stage-workbench.mjs` 才生产完整本机 workbench，StageDirectory只接受本Tools根dist下新目录，不覆盖fixed。文档修订可用既有stage入口从未变构建目录包装，无需重建DLL；`-CheckDirectory` 携带本机示例输入记录到包内checks。本轮GUIDE／identity／输入记录列准确DLL和原r13证据；源码中的构建默认输出仍为 `dist/build/<Configuration>/<Profile>/`，显式输出根按实际参数。
 
 Headless用 `headless/FerriteLib.UiKit.Tools.Headless.dll` 配同目标neutral载体，显式owner/advance才推进；文字extent为结构边界，不能验字形、像素或FPS。`-Backend Headless` 只属于完整workbench启动器参数，独立客户端选ServerDll，不传这个参数。准确1.6、物理键鼠／IME与真实游戏运行保持各自未验。

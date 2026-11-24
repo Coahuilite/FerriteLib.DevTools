@@ -1,4 +1,6 @@
 # Local build/stage mechanics; product selection remains in each public entry.
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7.' }
+
 function Invoke-ToolsBuild {
     param([string[]] $Arguments, [string] $Product, [string[]] $ExtraArguments = @())
     & dotnet @Arguments @ExtraArguments

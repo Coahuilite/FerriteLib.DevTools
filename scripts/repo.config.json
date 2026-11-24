@@ -1,0 +1,18 @@
+{
+  "productType": "dotnet-tool-suite",
+  "packageId": "coahuilite.ferritelib.uikit.tools",
+  "repository": "Coahuilite/FerriteLibUiKitTools",
+  "licenseSha256": "958bbc9a05048484cfc022540782ee4504c3468466c5da774e047cfaeec0e3a4",
+  "privacy": {
+    "filenamePolicy": "path-component",
+    "acceptedAutomationIdentities": [],
+    "historyExceptionsFile": null,
+    "requireStagedCleanMatch": true,
+    "requireRemoteOnPrePush": false,
+    "requirePrePushMainBranch": false
+  },
+  "release": {
+    "enforceRcChain": false,
+    "assetPrefix": "FerriteLibUiKitTools"
+  }
+}

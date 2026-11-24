@@ -6,7 +6,9 @@
 
 ## 先构建，再读取页面
 
-需要已有 **pwsh 7、.NET SDK 10** 和明确配对的 FerriteLib 输入。Tools 不构建或携带另一份 FL，也不随源码分发游戏资源。
+既有 PowerShell 构建和本机包装继续使用 **pwsh 7、.NET SDK 10** 和明确配对的 FerriteLib 输入，不增加 Node 前提。新入口使用 **Node.js ≥ 20**；构建仍用 .NET SDK 10，包装读取程序集身份仍用 pwsh 7。Tools 不构建或携带另一份 FL，也不随源码分发游戏资源。
+
+已有公开 Offline 包时，直接按 [Headless 启动示例](docs/USE.md#公开-offline以-headless-打开组件页) 使用。需要从源码制作 Offline 或 Game17 公开包时，走 [公开构建、打包、双门复核](docs/DEPENDENCIES.md#公开发布构建打包复核)，不以本机 fixed 或工作台充当发布输入。
 
 ```powershell
 $neutral = '<固定 Current09 neutral/FerriteLib.UiKit.dll>'
@@ -22,11 +24,11 @@ try {
 
 需要真实绘制时，在构建命令追加 `-Product Offline -FerriteLibNative '<配对 native17 DLL>' -RimWorld17Dir '<本机1.7游戏根>'`。桥读取当前实际模块身份并核所需接口／资源，不再按旧构建号或 MVID 白名单拒绝。实际验证输入见[构建说明](docs/DEPENDENCIES.md)。使用独立 StateDirectory，并显式 `-Background` 可隐藏绘制。
 
-该headless示例保原raw stdio／EOF合同，不用它代替完整窗正常释放。原生独立包使用[USE首段](docs/USE.md#独立-offline打开当前-us-r6-正式完整窗口)的完整 try/finally：真实预览 close、Closed读回、disconnect及进程／资源退出；不要求不存在的workbench文件。
+该headless示例保原raw stdio／EOF合同，不用它代替完整窗正常释放。原生独立包使用[USE 本机 fixed 段](docs/USE.md#本机-fixed-offline打开-us-r6-正式完整窗口)下的完整 try/finally：真实预览 close、Closed读回、disconnect及进程／资源退出；不要求不存在的workbench文件。
 
 打包输出已迁至本项目：`stage-tools.ps1`／`stage-workbench.ps1` 的 `StageDirectory` 只接受本根 `dist` 下尚不存在的目录。旧 demo 两入口仅原样转发参数；旧 `demo/dist` 明确拒绝，不静默重定位、放宽任意目录或覆盖已有 stage。新根调用示例：`./scripts/stage-tools.ps1 -StageDirectory "$PWD/dist/fixed/new-name" -FerriteLibNeutral <配对DLL>`。
 
-独立 Offline 包从包根导入 `UiKitTools.Client.psm1`；独立 Game17 包是 `FerriteLibUiKitTools/` 游戏内伴随产品。只有同时带 `Start-UiKitWorkbench.ps1`／`workbench.json` 的完整工作台才走该启动器。当前 US r6／FL v3 的完整默认嵌入命令、正常 close／disconnect 和实际依赖记录见[使用指南](docs/USE.md)首段；独立包源码在 `source-form.zip`，不是 `sources/`。
+独立 Offline 包从包根导入 `UiKitTools.Client.psm1`；独立 Game17 包是 `FerriteLibUiKitTools/` 游戏内伴随产品。只有同时带 `Start-UiKitWorkbench.ps1`／`workbench.json` 的完整工作台才走该启动器。当前 US r6／FL v3 的完整默认嵌入命令、正常 close／disconnect 和实际依赖记录见[使用指南本机 fixed 段](docs/USE.md#本机-fixed-offline打开-us-r6-正式完整窗口)；独立包源码在 `source-form.zip`，不是 `sources/`。
 
 大页或 Repeat 列表中未见控件，先按[有界子树用法](docs/USE.md#在当前目标里缩小读取范围)核原status/reason、截断与完整key；未列出不等于不存在。当前反馈保Host身份及实际预算，NotFound不再一律解释为Host关闭；实现与验证边界见[能力表](docs/CAPABILITIES.md#能力规格对齐与未修差距)。
 

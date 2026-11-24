@@ -62,6 +62,9 @@ $source += Get-ChildItem -LiteralPath (Join-Path $root 'docs') -File
 $source += Get-Item -LiteralPath (Join-Path $root 'LICENSE'),(Join-Path $root 'THIRD-PARTY-NOTICES.md'),(Join-Path $root 'AGENTS.md'),(Join-Path $root 'FerriteLib.local.props.example'),(Join-Path $root 'scripts/privacy-audit.ps1')
 $source += Get-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root '.gitignore'),(Join-Path $root 'Directory.Build.props'),(Join-Path $root 'LoadFolders.xml'),(Join-Path $root 'About/About.xml'),(Join-Path $root 'tools/UiKitTools.Client.psm1'),(Join-Path $root 'scripts/build-tools.ps1'),(Join-Path $root 'scripts/stage-tools.ps1'),(Join-Path $root 'scripts/Start-UiKitWorkbench.ps1'),(Join-Path $root 'scripts/stage-workbench.ps1')
 $source += Get-Item -LiteralPath (Join-Path $root 'scripts/Tools.BuildSupport.psm1'),(Join-Path $root 'tools/UiKitTools.Arguments.psm1')
+$source += Get-Item -Force -LiteralPath (Join-Path $root '.gitattributes'),(Join-Path $root 'scripts/repo.config.json'),(Join-Path $root 'scripts/githooks/pre-push')
+$source += Get-ChildItem -LiteralPath (Join-Path $root 'scripts/engine') -File
+$source += Get-ChildItem -LiteralPath (Join-Path $root 'scripts') -Filter '*.mjs' -File
 $zip = [IO.Compression.ZipFile]::Open((Join-Path $stage 'source-form.zip'),[IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($file in $source) {

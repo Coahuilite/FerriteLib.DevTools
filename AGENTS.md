@@ -36,5 +36,6 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 - 不启动游戏、触及真实 Config/Saves、安装、占用前台或鼠标。隐藏预览须显式 Background、独立 state，并证明无激活；物理输入需要另行授权。
 - 所有构建、包、本机依赖、运行证据留 ignored dist/ 或仓外；公开源不含绝对个人路径、邮箱、密钥、日志、游戏 DLL/字体/shader/反编译源码或外部私有 fixed。依赖显式传参，不隐式绑定旧 demo 源。
 - 不清理历史、fixed 或他人工作。Git 写入、身份和本地提交由明确授权的唯一 index owner 负责；发布、remote/push/tag/release 独立授权。
+- 旧 PowerShell 入口继续使用 pwsh 7／.NET，不给本机 fixed 路径增加 Node 前提。Node.js ≥ 20 入口共用冻结引擎；公开构建与本机 fixed 分槽，`pack-release.mjs` 只接受显式 Offline 或 Game17 公开构建。双门验收须审成品与对应源码 ZIP，不能从 localOnly 工作台转换。Tools 不新增 GitHub workflow。
 - 发布审查复用 scripts/privacy-audit.ps1：候选文件先审，暂存后用 -Staged，提交后 -FullHistory；没有历史豁免或占位 worker 身份。原件证据与正式协作报告不进入源码。
 - [现行规格](docs/specification.md)持有 Tools 行为合同；选定宿主的代码、配置和实际调用说明实现现状，[CAPABILITIES](docs/CAPABILITIES.md)记录覆盖范围。验证选受影响的宿主／profile／文档事务或包装路径，复用有效结果，不因接手或文档变更重跑全部烟测；不修改失败夹具、预期或阈值来掩盖未满足的合同。
