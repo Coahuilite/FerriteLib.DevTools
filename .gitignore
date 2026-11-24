@@ -6,3 +6,4 @@ dist/
 *.local.psd1
 .vs/
 *.user
+/HANDOFF.md

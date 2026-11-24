@@ -12,10 +12,10 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 
 - 当前任务与状态：本次生效任务确定权限；[CAPABILITIES](docs/CAPABILITIES.md)记录实现与未验，不下发任务。本仓库未设单独 START／TODO。
 - 稳定合同：[产品规格](docs/specification.md)及下方工程规则。
-- 复盘与经验：责任人按 [Working protocol](MEMORY.md#review-and-lessons) 维护 [LESSONS](LESSONS.md)；窄任务只取相关条目，不另建 START／TODO／STATE。
+- 复盘与经验：[MEMORY](MEMORY.md#knowledge) 用薄索引和按需建立的至多 5 张无日期主题卡，不开空卡；[LESSONS](LESSONS.md) 是 `yetone/magpie` 教训孵化池，责任人按 [Working protocol](MEMORY.md#review-and-lessons) 维护单一检查点，不追加复盘流水。窄任务只取相关条目，不另建 START／TODO／STATE。
 - 验证：[依赖与宿主检查](docs/DEPENDENCIES.md)，按受影响路径和实际授权选择。
 
-先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。
+先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。仓库根 `HANDOFF.md` 仅供一次性交接并在本地忽略；先承接仍在使用的内容、切换实际读取者，再依明确授权退场，后续不续写。
 
 ## 工具职责与适配边界
 
