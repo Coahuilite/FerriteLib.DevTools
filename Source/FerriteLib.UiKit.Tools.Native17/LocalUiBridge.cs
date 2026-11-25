@@ -23,7 +23,9 @@ internal sealed class LocalUiBridge : IDisposable
     private UnityRuntime runtime = null!;
     private object host = null!;
     private object dispatch = null!;
-#if !WAYLITH_WINDOWING
+#if WAYLITH_WINDOWING
+    private NativeInputFrame? nativeInput;
+#else
     private object? inputBridge;
 #endif
     private MethodInfo draw = null!;
@@ -144,9 +146,12 @@ internal sealed class LocalUiBridge : IDisposable
         InitializeUiLanguage(game, ToolsApplication.StartupLanguage(args));
         TextMeshProBackend.Current = (ITextMeshProBackend)host.GetType().GetProperty("TmpFontBackend")!.GetValue(host)!;
         Type dispatchType = ui.GetType("RimWorldWaylith.Imgui.ImguiDispatch", true)!;
+#if WAYLITH_WINDOWING
+        nativeInput = new NativeInputFrame((RimWorldWaylith.Imgui.ImGuiHost)host);
+#endif
         dispatch = Activator.CreateInstance(dispatchType,
 #if WAYLITH_WINDOWING
-            new object?[] { backend, null, null }
+            new object?[] { backend, (Func<Vector2>)nativeInput!.ReadPointer, null }
 #else
             backend
 #endif
@@ -221,6 +226,9 @@ internal sealed class LocalUiBridge : IDisposable
         if (args.Contains("--attach")) pipe = new LocalPipeTransport(tools, state);
         app.PrePollEvents += BeforePoll;
         app.OnUpdate += Update;
+#if WAYLITH_WINDOWING
+        app.MainThreadWorkDone += CompleteInputFrame;
+#endif
         app.BeforeGraphicsShutdown += Shutdown;
         LocalNativeBuild.RequireLoadedIdentity();
         Stage("uikit-pages-and-real-render-feature");
@@ -261,10 +269,12 @@ internal sealed class LocalUiBridge : IDisposable
     }
     private void BeforePoll(EngineApplication _)
     {
-        InputSystem.BeginFrame();
 #if WAYLITH_WINDOWING
+        // Waylith can deliver platform events before this callback. IME maintenance
+        // remains here; the consumed input edges are retired after main-thread work.
         imeBegin.Invoke(null, new object[] { app.Window });
 #else
+        InputSystem.BeginFrame();
         imeBegin.Invoke(ime, null);
 #endif
     }
@@ -277,13 +287,20 @@ internal sealed class LocalUiBridge : IDisposable
         rpc?.Pump(wait: false);
         pipe?.Pump();
         tools!.Tick();
+#if WAYLITH_WINDOWING
+        nativeInput!.Dispatch(() => input.Invoke(dispatch, new[] { host }));
+#else
         input.Invoke(dispatch, new[] { host });
+#endif
         runtime.Update(Waylith.Time.DeltaTime, Waylith.Time.Elapsed); // Only this isolated Tool MonoBehaviour exists.
         frameExporter?.Tick();
         virtualStage?.Tick();
         if (exitAfterExport && frameExporter?.IsTerminal == true) app.Quit(frameExporter.Succeeded ? 0 : 1);
         if (tools!.ExitRequested || rpc?.IsClosed == true) app.Quit(0);
     }
+#if WAYLITH_WINDOWING
+    private void CompleteInputFrame(EngineApplication _) => nativeInput?.Complete();
+#endif
     private void Shutdown(EngineApplication _) => Dispose();
     private void EndFrame(EngineApplication _) => frameExporter?.RunEndOfFrame();
     internal static void Stage(string stage) => Console.Error.WriteLine("[local17] " + stage);
@@ -301,6 +318,10 @@ internal sealed class LocalUiBridge : IDisposable
                 errors.Add(cause);
             }
         }
+#if WAYLITH_WINDOWING
+        app.MainThreadWorkDone -= CompleteInputFrame;
+        Attempt("dispose-native-input-frame", () => nativeInput?.Dispose());
+#endif
         app.PrePollEvents -= BeforePoll; app.OnUpdate -= Update; app.BeforeGraphicsShutdown -= Shutdown;
         app.FrameEnqueued -= EndFrame;
         if (endOfFrameDriveChanged) UnityStubs.EndOfFrame.DrivenByHost = previousEndOfFrameDrive;

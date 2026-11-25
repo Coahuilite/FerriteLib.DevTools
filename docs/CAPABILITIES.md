@@ -1,5 +1,11 @@
 # 当前能力与未验边界
 
+## Native17 脱机输入帧（2026-11-25）
+
+1.7.5014 rev1195 的 Waylith 实际窗口事件可能先于 Tools 的 PrePollEvents 回调到达。Native17 在原 IMGUI 输入分发及主线程绘制完成后清理已消费的设备边沿；没有第二重事件消费、焦点门或全局输入。释放后若真实输入桥停靠鼠标位置，仅在原输入分发期间从本帧实际按钮状态事件取得位置，Repaint／普通移动仍用原设备坐标。旧无 Waylith.Windowing 入口与 Game17 游戏内输入生命周期不改。
+
+使用配对 Tools 48bea2b 后续修复／FL 96c93d7／US 91cca5e 的未插桩 Native17 产品候选，在独立非输入桌面上实测：Human 的 us.core/Select 条目单次 Esc 关闭而仍保 Human 表；作者按钮展开、从候选中选择 AuthorA、清除返回全部，Human 关与 Sanguophage 开保持。各步多帧回读及其后的语义导航均正常。实际原件与构建限制见本机 ignored dist/prerelease-native-input/RESULT.md。该证据限已执行的离线按键/点击与原语义路径；不代签物理设备、IME、滚轮、Game17 或真实游戏。
+
 ## 布局声明静态检查
 
 [源码 CLI](USE.md#检查-schema-2-页面声明) 已在 Current09 API 0.9.0 中立程序集、US 实际设置页面和开发候选上运行。开发候选读取了 119 个容器，零诊断。受控副本在 Repeat 模板容器加入 FL 现有回归用例的未知属性后定位到模板路径，去掉后通过；拼错模板引用报告结构错误，拼错样式 token 报告声明丢弃。Legacy08 返回不支持。该入口检查声明，交互按对应 Host 的操作与回读验收。
