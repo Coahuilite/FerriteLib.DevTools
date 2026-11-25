@@ -1,5 +1,31 @@
 # 独立工具包与完整工作台
 
+## 检查 Schema 2 页面声明
+
+在保存 XML 后，从 Tools 源码根启动新 pwsh 7 进程。使用与开发候选相配的 Current09 中立程序集和候选自己的布局文件。命令只读文件，直接调用所选 DLL 的解析器，无需注册页面或打开窗口。
+
+```powershell
+$neutral = '<配对的 neutral/FerriteLib.UiKit.dll 路径>'
+$layout = '<当前候选的 Layout.Schema2.xml 路径>'
+pwsh -NoProfile -File ./scripts/check-layout.ps1 -FerriteLibNeutral $neutral -Layout $layout -Json
+```
+
+人类可省略 `-Json`。自动化读取 stdout 的 JSON 和进程退出码。报告给出实际 DLL 路径、API、模块 MVID、布局路径、页面 Source 和已检查的容器数量。
+
+| 退出码 | 作者下一步 |
+| --- | --- |
+| 0 | 本次声明检查通过。涉及动态控件或交互时，继续在原 Host 验证。 |
+| 1 | 按 diagnostics 的 location、message 和 fix 修改后重跑。布局解析失败时先处理首个结构错误。嵌入样式被 FL 丢弃的声明标为 warning，也返回 1。 |
+| 2 | 核对输入路径、API 和中立载体。0.8 或缺少所需原生校验方法的 0.9 载体无法运行本检查。 |
+
+例如，模板容器多写了 `Nonsense="1"`，`container.attributes` 会指出 `<Templates>/b-pack-target-row` 和未知属性名。移除该属性后重跑。若 Repeat 引用了拼错的模板名，`layout.parse` 会给出 Repeat 的声明路径和缺失模板名，按实际模板 Id 修正引用即可。
+
+检查使用 FL 的 `UiLayoutManifest.ParseFile` 读取布局结构、身份、Repeat 模板引用及嵌入样式问题。对根和模板中的容器，用该 DLL 的 `UiDefinitionCompiler.ValidateAttributes` 校验属性名及值。属性检查每个容器保留首个错误；样式问题数受该版本 FL 自身上限约束。
+
+widget 专用属性、消费者 C# 组合、绑定所有者以及布局后的几何、行身份和交互仍由真实 Host 验证。对于 Repeat 的项目绑定，在配对工作台打开对应页，提供含目标条目的业务样本，展开列表后按同一 Host 的子树读取完整 key，执行一次动作并读回原条目。可参考下方的有界读取步骤。
+
+## 打开工具包或工作台
+
 先确认手中的包，入口不能互换：
 
 | 内容 | 入口与用途 |

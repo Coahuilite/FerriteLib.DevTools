@@ -4,6 +4,16 @@
 
 [现行规格](docs/specification.md)采用独立双交付和 RimWorld **1.7** 当前接口。构建／包装可选择 Offline 或 Game17；虚拟目标视口已接原生绘制链，完整 US 窗口接合及剩余舞台能力见[能力表](docs/CAPABILITIES.md)。
 
+## 修改 XML 后检查声明
+
+从源码根运行以下命令，显式选择与页面配对的 Current09 neutral DLL。检查在本地 pwsh 进程中完成，无需构建 Tools。加 `-Json` 可供 agent 读取问题、位置和退出码。
+
+```powershell
+pwsh -NoProfile -File ./scripts/check-layout.ps1 -FerriteLibNeutral $neutral -Layout ./Layout.Schema2.xml
+```
+
+[检查范围、修正示例及运行时验证](docs/USE.md#检查-schema-2-页面声明)
+
 ## 先构建，再读取页面
 
 既有 PowerShell 构建和本机包装继续使用 **pwsh 7、.NET SDK 10** 和明确配对的 FerriteLib 输入，不增加 Node 前提。新入口使用 **Node.js ≥ 20**；构建仍用 .NET SDK 10，包装读取程序集身份仍用 pwsh 7。Tools 不构建或携带另一份 FL，也不随源码分发游戏资源。
