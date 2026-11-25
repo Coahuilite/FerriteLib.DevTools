@@ -76,8 +76,8 @@ internal sealed class VirtualStage : IToolsStage, IToolsCoordinateStage, IDispos
             dpi = Screen.dpi, dpiPolicy = "current ResolutionUtility / isolated Prefs.RespectSystemScaling", reason,
             logicalWidth = Mathf.RoundToInt(width / effectiveScale), logicalHeight = Mathf.RoundToInt(height / effectiveScale) },
         view = new { mode, panX, panY, area = Rectangle(viewingArea), displayed = Rectangle(displayed), targetPixelsPerDesktopPixel = displayed.width > 0 ? width / displayed.width : (float?)null,
-            desktopPixelsPerWindowPointX = app.Window.Width > 0 ? (double)app.RenderContext!.Extent.Width / app.Window.Width : 1,
-            desktopPixelsPerWindowPointY = app.Window.Height > 0 ? (double)app.RenderContext!.Extent.Height / app.Window.Height : 1 },
+            desktopPixelsPerWindowPointX = EngineWindow.WindowWidth > 0 ? (double)app.RenderContext!.Extent.Width / EngineWindow.WindowWidth : 1,
+            desktopPixelsPerWindowPointY = EngineWindow.WindowHeight > 0 ? (double)app.RenderContext!.Extent.Height / EngineWindow.WindowHeight : 1 },
         resolutions = resolutions.Select(r => new { width = r.Width, height = r.Height, refreshRate = r.RefreshRate }).ToArray(),
         resolutionSource = "EngineWindow.AvailableResolutions (display-backend snapshot at stage creation); never switches a monitor mode; custom sizes allowed",
         gameResolutions = Screen.resolutions.Select(r => new { r.width, r.height }).ToArray(),
@@ -323,7 +323,7 @@ internal sealed class VirtualStage : IToolsStage, IToolsCoordinateStage, IDispos
                     annotationPolicy = "same draw walk; selection scope and Tools-owned diagnostic overlay handled independently",
                     stage = Read(), gameBuild = LocalNativeBuild.Version, localModules = LocalNativeBuild.Modules,
                     carrierModule = typeof(UiHost).Assembly.ManifestModule.ModuleVersionId,
-                    background = app.Options.HideWindow, visible = app.Window.Visible, focused = app.Window.IsFocused,
+                    background = app.Options.HideWindow, visible = LocalUiBridge.WindowVisible(app), focused = app.Window.IsFocused,
                     exportCpuAndGpuWaitMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds }, RpcJson.Options);
             exportStatus = "Completed";
         }

@@ -23,10 +23,12 @@ internal sealed class LocalUiBridge : IDisposable
     private UnityRuntime runtime = null!;
     private object host = null!;
     private object dispatch = null!;
+#if !WAYLITH_WINDOWING
     private object? inputBridge;
+#endif
     private MethodInfo draw = null!;
     private MethodInfo input = null!;
-    private object? ime;
+    private object? ime = null;
     private MethodInfo imeBegin = null!;
     private ToolsApplication? tools;
     private GameObject? surface;
@@ -55,15 +57,27 @@ internal sealed class LocalUiBridge : IDisposable
         LocalUiBridge? bridge = null;
         try
         {
-            app = new EngineApplication(new EngineApplicationOptions
+            var options = new EngineApplicationOptions
             {
                 Title = "FerriteLib UiKit Tools · local 1.7 preview", InitialWindowSize = new int2(width, height),
+#if WAYLITH_WINDOWING
+                WrapMainWindowHandler = inner => (Waylith.Windowing.IWindowHandler)Activator.CreateInstance(Assembly.Load("RimWorld").GetType("RimWorldWaylith.WindowInputBridge", true)!, inner)!,
+#endif
                 HideWindow = args.Contains("--background"),
                 ShowCrashDialog = false, EnableVideoDecode = false, AudioBackend = null
+            };
+#if WAYLITH_WINDOWING
+            result = EngineApplication.Run(options, engine =>
+            {
+                bridge = new LocalUiBridge(engine);
+                bridge.Initialize(args, game, input, state, output);
             });
+#else
+            app = new EngineApplication(options);
             bridge = new LocalUiBridge(app);
             bridge.Initialize(args, game, input, state, output);
             result = app.RunLoop();
+#endif
         }
         catch (Exception error) { errors.Add(error); }
         finally
@@ -75,6 +89,13 @@ internal sealed class LocalUiBridge : IDisposable
         Stage("independent-engine-exited-and-dispose-returned");
         return result;
     }
+
+    internal static bool WindowVisible(EngineApplication app) =>
+#if WAYLITH_WINDOWING
+        app.Window.IsVisible;
+#else
+        app.Window.Visible;
+#endif
 
     private LocalUiBridge(EngineApplication app) { this.app = app; }
     private static int ReadExtent(string[] args, string name, int fallback, int minimum)
@@ -108,7 +129,13 @@ internal sealed class LocalUiBridge : IDisposable
         Stage("game-assets-fonts-and-shaders-local-only");
         Assembly ui = Assembly.Load("RimWorld");
         Stage("local-ui-assembly " + ui.FullName + " mvid=" + ui.ManifestModule.ModuleVersionId);
-        host = Activator.CreateInstance(ui.GetType("RimWorldWaylith.Imgui.ImGuiHost", true)!, app, app.RenderContext!.FramesInFlight + 2)!;
+        host = Activator.CreateInstance(ui.GetType("RimWorldWaylith.Imgui.ImGuiHost", true)!,
+#if WAYLITH_WINDOWING
+            app.GraphicsDevice!, app.RenderContext!,
+#else
+            app,
+#endif
+            app.RenderContext!.FramesInFlight + 2)!;
         Stage("real-imgui-host");
         Type backendType = ui.GetType("RimWorldWaylith.Imgui.ImGuiGuiBackend", true)!;
         uiBaker = new CameraTextureBaker(app.GraphicsDevice!, app.RenderContext!);
@@ -117,14 +144,24 @@ internal sealed class LocalUiBridge : IDisposable
         InitializeUiLanguage(game, ToolsApplication.StartupLanguage(args));
         TextMeshProBackend.Current = (ITextMeshProBackend)host.GetType().GetProperty("TmpFontBackend")!.GetValue(host)!;
         Type dispatchType = ui.GetType("RimWorldWaylith.Imgui.ImguiDispatch", true)!;
-        dispatch = Activator.CreateInstance(dispatchType, backend)!;
+        dispatch = Activator.CreateInstance(dispatchType,
+#if WAYLITH_WINDOWING
+            new object?[] { backend, null, null }
+#else
+            backend
+#endif
+        )!;
         draw = dispatchType.GetMethod("Draw")!;
         input = dispatchType.GetMethod("DispatchInput")!;
         // Existing bridge owns GLFW→Unity events. It is local to this disposable app/window.
+#if WAYLITH_WINDOWING
+        Type imeType = ui.GetType("RimWorldWaylith.TextInputBridge", true)!;
+#else
         inputBridge = Activator.CreateInstance(ui.GetType("RimWorldWaylith.GlfwInputBridge", true)!, app)!;
         Type imeType = ui.GetType("RimWorldWaylith.WindowsImeBridge", true)!;
         ime = Activator.CreateInstance(imeType, app.Window)!;
         imeType.GetField("Current", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, ime);
+#endif
         imeBegin = imeType.GetMethod("BeginFrame")!;
         Stage("real-backend-input-and-ime");
         tools = new ToolsApplication(args, inputPath, new VerseTextMetrics(VerseFerriteTextMetrics.Instance), new LiteralTranslation(), native: true);
@@ -150,12 +187,16 @@ internal sealed class LocalUiBridge : IDisposable
                 uiScale = args.Contains("--ui-scale") ? float.Parse(Program.Argument(args, "--ui-scale"), System.Globalization.CultureInfo.InvariantCulture) : 1f }));
         string framePath = args.Contains("--export-frame") ? Program.Argument(args, "--export-frame") : Path.Combine(state, "frame-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + ".png");
         behaviour.Initialize(tools, app, initialHost, inspectorHost, frameExporter, framePath);
-        tools.ViewportReader = () => new { windowWidth = app.Window.Width, windowHeight = app.Window.Height,
-            visible = app.Window.Visible, focused = app.Window.IsFocused, language = tools.Language,
+        tools.ViewportReader = () => new { windowWidth = EngineWindow.WindowWidth, windowHeight = EngineWindow.WindowHeight,
+            visible = WindowVisible(app), focused = app.Window.IsFocused, language = tools.Language,
             layout = behaviour.ReadViewport() };
         tools.ViewportResizer = (width, height) =>
         {
-            app.Window.Size = new int2(width, height); // GLFW size only; never Focus/Show.
+#if WAYLITH_WINDOWING
+            app.Window.RequestSize(Waylith.Windowing.WindowSize.Logical(width, height));
+#else
+            app.Window.Size = new int2(width, height);
+#endif
             return new { requestedWidth = width, requestedHeight = height, state = "await-window-size-event-and-original-owner-draw" };
         };
         Type featureType = ui.GetType("RimWorldWaylith.Imgui.ImGuiRenderFeature", true)!;
@@ -221,7 +262,11 @@ internal sealed class LocalUiBridge : IDisposable
     private void BeforePoll(EngineApplication _)
     {
         InputSystem.BeginFrame();
+#if WAYLITH_WINDOWING
+        imeBegin.Invoke(null, new object[] { app.Window });
+#else
         imeBegin.Invoke(ime, null);
+#endif
     }
     private void Update()
     {
@@ -266,6 +311,7 @@ internal sealed class LocalUiBridge : IDisposable
         Attempt("dispose-native-preview-executions", () => behaviour?.Dispose());
         Attempt("dispose-virtual-stage", () => virtualStage?.Dispose());
         if (surface != null) Attempt("destroy-preview-surface", () => UnityEngine.Object.DestroyImmediate(surface));
+#if !WAYLITH_WINDOWING
         if (inputBridge != null)
         {
             foreach (string name in new[] { "OnCursorPos", "OnMouseButton", "OnScroll", "OnKey", "OnChar", "OnFocus" })
@@ -276,6 +322,7 @@ internal sealed class LocalUiBridge : IDisposable
                 });
             UnityStubs.Internal.KeyboardLayout.LabelProvider = null;
         }
+#endif
         if (dispatch != null && Keyboard.current != null)
         {
             Attempt("detach-text-input", () => {

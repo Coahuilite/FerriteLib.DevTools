@@ -24,7 +24,11 @@
     <OutputPath Condition="'$(ToolsBuildRoot)' == ''">../../dist/build/$(Configuration)/$(ToolsProfile)/native17/</OutputPath><OutputPath Condition="'$(ToolsBuildRoot)' != ''">$(ToolsBuildRoot)/$(Configuration)/$(ToolsProfile)/native17/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(RimWorld17Dir)/Waylith.Windowing.dll')">
+    <DefineConstants>$(DefineConstants);WAYLITH_WINDOWING</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <Reference Condition="Exists('$(RimWorld17Dir)/Waylith.Windowing.dll')" Include="Waylith.Windowing"><HintPath>$(RimWorld17Dir)/Waylith.Windowing.dll</HintPath><Private>false</Private></Reference>
     <Compile Remove="obj\**\*.cs" />
     <Reference Include="FerriteLib.UiKit"><HintPath>$(FerriteLibInput)</HintPath><Private>false</Private></Reference>
     <Reference Include="FerriteLib.UiKit.Tools"><HintPath>$(ToolsInput)</HintPath><Private>true</Private></Reference>
@@ -33,7 +37,7 @@
     <Reference Include="Waylith"><HintPath>$(RimWorld17Dir)/Waylith.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="RimWorld"><HintPath>$(RimWorld17Dir)/RimWorld.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Core.Numerics"><HintPath>$(RimWorld17Dir)/Brutal.Core.Numerics.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Brutal.Glfw"><HintPath>$(RimWorld17Dir)/Brutal.Glfw.dll</HintPath><Private>false</Private></Reference>
+    <Reference Condition="!Exists('$(RimWorld17Dir)/Waylith.Windowing.dll')" Include="Brutal.Glfw"><HintPath>$(RimWorld17Dir)/Brutal.Glfw.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.ImGui"><HintPath>$(RimWorld17Dir)/Brutal.ImGui.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Vulkan"><HintPath>$(RimWorld17Dir)/Brutal.Vulkan.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Vulkan.Abstractions"><HintPath>$(RimWorld17Dir)/Brutal.Vulkan.Abstractions.dll</HintPath><Private>false</Private></Reference>

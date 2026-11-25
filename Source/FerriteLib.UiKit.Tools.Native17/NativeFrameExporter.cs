@@ -107,7 +107,7 @@ internal sealed class NativeFrameExporter : IRenderFeature, IDisposable, IToolsF
                 JsonSerializer.Serialize(metadata, new { gameBuild = File.ReadAllText(System.IO.Path.Combine(game, "Version.txt")).Trim(),
                     carrier, carrierModule = typeof(UiHost).Assembly.ManifestModule.ModuleVersionId,
                     profile = ToolsCompatibility.Profile, localModules = LocalNativeBuild.Modules,
-                    background = app.Options.HideWindow, windowVisible = app.Window.Visible,
+                    background = app.Options.HideWindow, windowVisible = LocalUiBridge.WindowVisible(app),
                     renderer = "RimWorldWaylith.Imgui.ImGuiHost / ImGuiGuiBackend / ImGuiRenderFeature",
                     capture = "RimWorldWaylith.Rendering.ScreenCaptureFeature.TryReadScreen",
                     kind = "InspectionBackbuffer", stage = pending.Stage,
