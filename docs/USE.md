@@ -24,6 +24,31 @@ pwsh -NoProfile -File ./scripts/check-layout.ps1 -FerriteLibNeutral $neutral -La
 
 widget 专用属性、消费者 C# 组合、绑定所有者以及布局后的几何、行身份和交互仍由真实 Host 验证。对于 Repeat 的项目绑定，在配对工作台打开对应页，提供含目标条目的业务样本，展开列表后按同一 Host 的子树读取完整 key，执行一次动作并读回原条目。可参考下方的有界读取步骤。
 
+## 从源码打开 US 声音包完整设置窗
+
+在相邻的 Tools 和 UniversalSqueaker 源码目录中修改页面后，可以从“语音 → 语音包 → 查看目标”检查真实行的状态。作者项目编入当前 US 的布局、绑定和翻译，并提供一个内存声音包，分别用于 Human 和 Human / Sanguophage。数据只在本次 Host 会话中保留。
+
+从 Tools 根目录使用 pwsh 7。先将 `$neutral`、`$native`、`$game` 设为实际绝对路径，分别指向支持 WindowShell 的 Current09 Neutral DLL、配对的 Native17 FL DLL 和对应的本机 1.7 图形资源目录。于 rev1195 验证的目标图为 1600×1000、UI 比例 1。
+
+```powershell
+$out = "$PWD/dist/us-settings-window"
+pwsh -NoProfile -File ./scripts/build-tools.ps1 -Product Offline -WindowShell `
+    -FerriteLibNeutral $neutral -FerriteLibNative $native -RimWorld17Dir $game -OutputDirectory $out
+if ($LASTEXITCODE) { throw 'Tools 构建失败' }
+dotnet build ../UniversalSqueaker/Source/UniversalSqueaker.WindowPreview -c Release "-p:FerriteLibArtifactPath=$neutral"
+if ($LASTEXITCODE) { throw 'US 窗口构建失败' }
+$provider = (Resolve-Path ../UniversalSqueaker/dist/window-preview/UniversalSqueaker.WindowPreview.dll).Path
+$state = (New-Item -ItemType Directory -Path "$out/session-$([guid]::NewGuid())").FullName
+$env:TEMP = $state
+$env:TMP = $state
+dotnet "$out/Release/Current09/native17/FerriteLib.UiKit.Tools.Native17.dll" `
+    --game $game --fl $native --state $state --attach --writable --stage --language zh-Hans `
+    --registration ($provider + '::UniversalSqueaker.Preview.UsSettingsWindowPreviewProvider') `
+    --page coahuilite.universalsqueaker/settings-window --target-width 1600 --target-height 1000 --width 1280 --height 900
+```
+
+目标详情里分别开关两行，观察另一行保持原值；进入异种的行为页，应显示完整父子身份并可返回原包。自动化可用同次构建的 Headless、Neutral DLL、同一作者程序集中的 `UsSettingsPreviewProvider` 和页面 `coahuilite.universalsqueaker/settings-page` 读取状态。每次排队后推进 owner，按原 requestId 取终态，再捕获同一行的值。
+
 ## 打开工具包或工作台
 
 先确认手中的包，入口不能互换：

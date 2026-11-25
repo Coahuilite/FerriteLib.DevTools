@@ -14,6 +14,8 @@ pwsh -NoProfile -File ./scripts/check-layout.ps1 -FerriteLibNeutral $neutral -La
 
 [检查范围、修正示例及运行时验证](docs/USE.md#检查-schema-2-页面声明)
 
+要检查动态行、切换目标或阅读原尺寸画面，见[从源码打开 US 声音包完整设置窗](docs/USE.md#从源码打开-us-声音包完整设置窗)。
+
 ## 先构建，再读取页面
 
 既有 PowerShell 构建和本机包装继续使用 **pwsh 7、.NET SDK 10** 和明确配对的 FerriteLib 输入，不增加 Node 前提。新入口使用 **Node.js ≥ 20**；构建仍用 .NET SDK 10，包装读取程序集身份仍用 pwsh 7。Tools 不构建或携带另一份 FL，也不随源码分发游戏资源。
