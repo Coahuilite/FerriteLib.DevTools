@@ -32,7 +32,7 @@ FL09实际语义已接合到下列文档与change定位；该表保合同定位�
 
 上段安全子集的构建与Headless原件保在本机ignored `dist/p0-owner-measurement-20261114/`及同级构建日志，不替代新配对。文档计量的原生stop／Repaint尚未运行。
 
-PM已采用FL公共Host通用opt-in仪器：FL每Host持有有界标量采集，兼容公共Window／Shell／Host路径无需消费者provider。Tools显式`OwnerSampling`构建经同一Host连接、queue／ledger请求、读取并导出`UiOwnerStatsSnapshot`；原cost provider不改。工作区“Host数值计时”按钮与`timing/*`共用入口，默认不每帧刷新；导出只取最后显式读取。`targetKind`区分Tools-owned preview与外连Host。源码／指标合同由配对FL的DEV-10及连接指南持有，Tools用法见[协议](PROTOCOL.md#通用host数值计时)。
+PM已采用FL公共Host通用opt-in仪器：FL每Host持有有界标量采集，兼容公共Window／Shell／Host路径无需消费者provider。Tools 的 `-OwnerSampling` 开启 `ToolsOwnerSampling=true`，须以 `-p:FerriteLibInput` 指定配对的 Current09 carrier（OwnerSamplingVersion=1）；默认关闭态不证明此配置或其消费。开启后经同一Host连接、queue／ledger请求、读取并导出`UiOwnerStatsSnapshot`；原cost provider不改。工作区“Host数值计时”按钮与`timing/*`共用入口，默认不每帧刷新；导出只取最后显式读取。`targetKind`区分Tools-owned preview与外连Host。源码／指标合同由配对FL的DEV-10及连接指南持有，Tools用法见[协议](PROTOCOL.md#通用host数值计时)。
 
 本轮新配对、准确基线SHA／dirty范围、工件SHA-256／MVID及实际Headless产品原件在ignored `dist/p0-fltools-20261114-02/`；FL输入与普通构建／既有检查原件在其`dist/p0-owner-20261114/`。已取得通用NotSampled→Armed（请求当轮不拼尾段）→Complete、Partial／missing、同ID不重启、冻结读回及关闭后的原代际结果；对象明确是Tools自有组件preview，不是US或第二真实消费者。原cost读取仍Unsupported。
 
@@ -161,14 +161,14 @@ US 是外部作者输入，不内嵌 US 业务或 Kernel。Legacy08 的 C4 提�
 - 组件页已有实际舞台证据：1920×1080 干净目标、桌面检查图、原 owner 操作一次／读回、选择描边、1280×800 自定义目标、有效 UI 缩放钳制及非法／资源拒绝。它们不构成完整 US 窗口的 VS-2～VS-6 通过。
 - CO 后续交付的 US09 正式设置整页已实际接入，最终 `UniversalSqueaker.WindowPreview.dll` MVID 为 `94fc0903-631b-4441-9671-0e33a92a0a4d`，仅配 Current09 p2 neutral/native17。同 Host 的音量 100→75、原导航／帮助、目标／检查图和释放均已有新舞台证据；不复用 US 较早 DLL 的动作结果。该p2整页没有正式窗壳，当时VS-2～VS-6未闭合；当前r13完整窗另见上文。
 - 作者文档实际读自 US 原 `Source/UniversalSqueaker/UI/Layout.Schema2.xml`，ID `us.settings.author`，外置来源且非 embedded fallback；当前无独立 Styles.xml，采用 inline Styles。watch 静默窗口内 statusRevision 2→2、pending=0；未变 reload 为 skipped 且模型 75 保留，不算实际热改或错误 last-good 证据。US 作者文件实际修改仍由 US owner 执行。
-- CO 已交 FL09 `carrier-v1`（原报告 `RPT-VS-FL09-SELECTION-A001 r1`，实际DSP r2）。Tools 新增显式 `-WindowShell` 构建，消费 WindowShell／selection presentation v1；默认旧构建不新增该依赖，也不自动协商carrier。
+- CO 已交 FL09 `carrier-v1`（原报告 `RPT-VS-FL09-SELECTION-A001 r1`，实际DSP r2）。Tools 的 `-WindowShell` 开启 `ToolsWindowShell=true`，以 `-p:FerriteLibInput` 指定配对的 Current09 carrier，消费 WindowShell／selection presentation v1。默认旧构建不新增该依赖，不自动协商 carrier，也不验证开启态。
 - 窗壳分支已接原 `UiPreviewInstance.WindowShell.Draw`，不重复单画Host；关闭由原shell释放Host，再退役Tools预览，执行器最后释放。CO 新交 US r2 完整 provider 已实际运行，MVID `e7ad44e8-2cee-4aa1-9687-ecc11867800d`，类型 `UsSettingsWindowPreviewProvider`、ID `coahuilite.universalsqueaker/settings-window`，只配 carrier-v1。Tools 消费作者静态 `InitialSize(UiLayoutPoint)`，传目标有效逻辑视口，通用居中／钳制而不硬编码 US 尺寸；不把此能力加给旧 page-only 入口。
 - 新完整窗的中文 Native17 实际图已查看：1920×1080／UI 1 中，原政策请求 1280×820，face=(320,130,1280,820)，原 ContentRect=(340,166,1240,764)，原完成帧 ShellChrome 标题带为36。外框、标题、关闭、原导航、内容、帮助和页脚来自原链；同 Host 音量100→75已提交读回，调音／高级展开经原操作一次返回。该输入不连接真实游戏目录数据、保存、诊断或 Remix 确认。
 - 新接缝已在Tools组件页实际消费：选框与整Host描边开启时导出1920×1080干净目标，保原node key／mount=6，clean帧仍更新selection frame=Host frame=22；后续检查帧恢复选框及独立诊断overlay。两图已直接查看。原page-only构建带描边时仍明确Unsupported，旧失败证据保留。
 - 完整窗同 selection 的两类导出已有实际帧：干净目标1920×1080的 Host／geometry／selection pass 同为20348；检查图1320×900同为20366。node key、mount=22、Host=4／definition=1不变，作者修订和原 ShellChrome 一起入元数据；干净图无选择墨线／Tools overlay，检查图恢复，均已查看。证据位于本轮 ignored `dist/virtual-stage-20261107/tools-a001/us-window-r4/`。
 - 原Host4已完成原XML合法Gap8采用、重复属性拒绝／last-good、修复Gap6采用，以及真实inline us-text-body FontSize18采用／绘制和恢复16；模型75、未提交无效草稿`-`、mount22及过滤／帮助展开保留。US空列表修复被同窗采用：已核1920×1080／UI1下文字300×35完整处于300×123的原clip内。证据沿原r5～r10通知保留，不重演该链。
 - 同源完整窗已实际操作1280×800（请求UI1.5、有效1.0416666）、2560×1440／UI1.5及恢复1920×1080／UI1；Fit／1:1／pan、工具区和桌面变化不换Host／definition。仅观看变化的原工作计数full增量0、reused增量176。非零滚动7在观看及小目标中保留，但小目标切大目标／UI1.5后实际读0，未签跨缩放保态通过。FL后续交付指出US准备顺序提交中间旧预算，当时由US owner修复并准备配对产物；后续r6／v3结果另见上文，旧r10失败不改签。
-- CO已交冻结carrier-v2原 `UiToolConnection.HitTest`。Tools显式 `-CoordinateHitTest` 构建已有协议／PowerShell消费者：原逻辑坐标读取、舞台一次反算、独立显式选择及版本／目标资格错误。新Native17进程已在Tools实际组件页消费：1280×800 UI1的Fit／1:1平移、1920×1080 UI1.25均命中同canonical按钮／mount6；读取不选不采样，原Capture／Queue一次将计数0→1，Stale保选择，双图和正常关闭已有证据，位于 `fl-v2-hit-r12/`。这不是US完整窗、popup／disabled／capture或游戏宿主的动态通过；原391 neutral checks不代签新入口。
+- CO已交冻结carrier-v2原 `UiToolConnection.HitTest`。Tools 的 `-CoordinateHitTest` 开启 `ToolsCoordinateHitTest=true`，同时要求 `ToolsWindowShell=true`，并以 `-p:FerriteLibInput` 指定配对的 Current09 coordinate-hit carrier。默认关闭态不证明该组合或其消费。显式构建已有协议／PowerShell消费者：原逻辑坐标读取、舞台一次反算、独立显式选择及版本／目标资格错误。新Native17进程已在Tools实际组件页消费：1280×800 UI1的Fit／1:1平移、1920×1080 UI1.25均命中同canonical按钮／mount6；读取不选不采样，原Capture／Queue一次将计数0→1，Stale保选择，双图和正常关闭已有证据，位于 `fl-v2-hit-r12/`。这不是US完整窗、popup／disabled／capture或游戏宿主的动态通过；原391 neutral checks不代签新入口。
 - 经PM批准阶段边界，原Host4通过previews/close正常关闭，原连接Closed／旧地址Closed、文档入口不再可用，随后tools/disconnect正常exit0，descriptor closed。新C#进程的证据另记身份，不冒称Host4。
 
 ## 历史成本：c4／US u1 固定输入
