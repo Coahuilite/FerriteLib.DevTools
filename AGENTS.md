@@ -17,6 +17,17 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 
 先读适用 AGENTS，再沿职责入口读取当前任务需要的证据。项目负责人在授权内管理路径映射；worker 不自造平行 STATUS／PROGRESS 或迁移权威，获准迁移须更新消费者与入口。本文件仅保精简的稳定规则和少量稳定导航；当前 owner、阶段、版本与临时结论留在所指权威记录，入口只在职责或结构实变时更新。仓库根 `HANDOFF.md` 仅供一次性交接并在本地忽略；先承接仍在使用的内容、切换实际读取者，再依明确授权退场，后续不续写。
 
+### 技能时机表（`work-like-a-magpie-zh`）
+
+| 时机 | 先用 |
+|---|---|
+| 收到反馈、工单、提案或外部补丁，要定范围 | `scope-change` |
+| 要修订权威规格或插件规则，动手之前 | `gate-spec-merge`（仓外封存 `ΔSpec`，宜开独立 delta worktree） |
+| 要弄清真实生效链路，或接手别人的半成品 | `trace-subsystem` |
+| 签收改动，或有条件放行后补齐了证据 | `verify-change`（交回原复核者或同级新复核者改判） |
+| 实施、提交、推送、发布或交接收口之前 | `curate-project-memory`（先对照 [LESSONS](LESSONS.md) 各条适用条件） |
+| 同类错误要在常用命令里被机械拦住 | `build-regression-gate` |
+
 ## 工具职责与适配边界
 
 - 本目录是唯一活动 Tools 源根，一仓库维护脱机工作台和游戏内开发工具两个独立交付方向，共享检查／语义／协议核心。保护已有合法注册、参数和调用条件，不把当前程序集数量当永久架构要求。已实现与尚缺能力只在 [CAPABILITIES](docs/CAPABILITIES.md)维护。
