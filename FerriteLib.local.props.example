@@ -1,9 +1,9 @@
 <Project>
   <PropertyGroup>
-    <!-- Copy to ignored FerriteLib.local.props. Choose ONE matching profile/carrier.
+    <!-- Copy to ignored FerriteLib.local.props. Supply the FerriteLib 0.9.x Neutral assembly for Headless.
          Native17/Game17 also need ToolsInput and RimWorld17Dir.
          Prefer scripts/build-tools.ps1 for the complete build. -->
     <ToolsProfile>Current09</ToolsProfile>
-    <FerriteLibInput>REPLACE-WITH-FIXED-NEUTRAL-DLL</FerriteLibInput>
+    <FerriteLibInput>PATH-TO-NEUTRAL/FerriteLib.UiKit.dll</FerriteLibInput>
   </PropertyGroup>
 </Project>

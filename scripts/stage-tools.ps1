@@ -7,7 +7,7 @@ param(
     [string] $BuildDirectory,
     [ValidateSet('All','Offline','Game17')][string] $Product = 'All',
     [string] $CheckDirectory,
-    [ValidateSet('Legacy08','Current09')][string] $ToolsProfile = 'Current09',
+    [ValidateSet('Current09')][string] $ToolsProfile = 'Current09',
     [ValidateSet('Release','Dev')][string] $Configuration = 'Release'
 )
 $ErrorActionPreference = 'Stop'
@@ -27,7 +27,7 @@ foreach ($targetProduct in $products) {
     if (-not (Test-Path -LiteralPath $build)) { throw "Build $targetProduct first." }
 }
 New-Item -ItemType Directory -Path $stage | Out-Null
-$modRoot = Join-Path $stage 'FerriteLibUiKitTools'
+$modRoot = Join-Path $stage 'FerriteLibDevTools'
 if ($products -contains 'game17') {
     New-Item -ItemType Directory -Path $modRoot | Out-Null
     Copy-Item -LiteralPath (Join-Path $root 'About') -Destination (Join-Path $modRoot 'About') -Recurse
@@ -39,7 +39,7 @@ foreach ($targetProduct in $products) {
     New-Item -ItemType Directory -Path $target -Force | Out-Null
     # An allowlist of Tools-owned filenames, not a recursive bin copy.
     $build = if ($targetProduct -eq 'native17' -and $NativeBuildDirectory) { $NativeBuildDirectory } else { Join-Path $buildRoot "$Configuration/$ToolsProfile/$targetProduct" }
-    $files = Get-ChildItem -LiteralPath $build -File | Where-Object Name -Like 'FerriteLib.UiKit.Tools*'
+    $files = Get-ChildItem -LiteralPath $build -File | Where-Object Name -Like 'FerriteLib.DevTools*'
     foreach ($file in $files) {
         Copy-Item -LiteralPath $file.FullName -Destination $target
         if ($file.Extension -eq '.dll') {
@@ -55,13 +55,13 @@ if ($CheckDirectory) {
     Get-ChildItem -LiteralPath $CheckDirectory -File | Where-Object Extension -In @('.log','.jsonl','.json','.png') | Copy-Item -Destination (Join-Path $stage 'checks')
 }
 $source = @()
-foreach ($folder in @('FerriteLib.UiKit.Tools','FerriteLib.UiKit.Tools.Headless','FerriteLib.UiKit.Tools.Native17','FerriteLib.UiKit.Tools.Game17')) {
+foreach ($folder in @('FerriteLib.DevTools','FerriteLib.DevTools.Headless','FerriteLib.DevTools.Native17','FerriteLib.DevTools.Game17')) {
     $source += Get-ChildItem -LiteralPath (Join-Path $root "Source/$folder") -Recurse -File | Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]'
 }
 $source += Get-ChildItem -LiteralPath (Join-Path $root 'docs') -File
 $source += Get-Item -LiteralPath (Join-Path $root 'LICENSE'),(Join-Path $root 'THIRD-PARTY-NOTICES.md'),(Join-Path $root 'AGENTS.md'),(Join-Path $root 'FerriteLib.local.props.example'),(Join-Path $root 'scripts/privacy-audit.ps1')
-$source += Get-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root '.gitignore'),(Join-Path $root 'Directory.Build.props'),(Join-Path $root 'LoadFolders.xml'),(Join-Path $root 'About/About.xml'),(Join-Path $root 'tools/UiKitTools.Client.psm1'),(Join-Path $root 'scripts/build-tools.ps1'),(Join-Path $root 'scripts/stage-tools.ps1'),(Join-Path $root 'scripts/Start-UiKitWorkbench.ps1'),(Join-Path $root 'scripts/stage-workbench.ps1')
-$source += Get-Item -LiteralPath (Join-Path $root 'scripts/Tools.BuildSupport.psm1'),(Join-Path $root 'tools/UiKitTools.Arguments.psm1')
+$source += Get-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root '.gitignore'),(Join-Path $root 'Directory.Build.props'),(Join-Path $root 'LoadFolders.xml'),(Join-Path $root 'About/About.xml'),(Join-Path $root 'tools/DevTools.Client.psm1'),(Join-Path $root 'scripts/build-tools.ps1'),(Join-Path $root 'scripts/stage-tools.ps1'),(Join-Path $root 'scripts/check-layout.ps1'),(Join-Path $root 'MEMORY.md'),(Join-Path $root 'LESSONS.md')
+$source += Get-Item -LiteralPath (Join-Path $root 'scripts/Tools.BuildSupport.psm1'),(Join-Path $root 'tools/DevTools.Arguments.psm1')
 $source += Get-Item -Force -LiteralPath (Join-Path $root '.gitattributes'),(Join-Path $root 'scripts/repo.config.json'),(Join-Path $root 'scripts/githooks/pre-push')
 $source += Get-ChildItem -LiteralPath (Join-Path $root 'scripts/engine') -File
 $source += Get-ChildItem -LiteralPath (Join-Path $root 'scripts') -Filter '*.mjs' -File
@@ -83,5 +83,5 @@ if (Test-Path -LiteralPath (Join-Path $root '.git')) {
         $sourceChanges = @(git status --short)
     } finally { Pop-Location }
 }
-[ordered]@{product='FerriteLib UiKit Tools';delivery=$Product;products=$products;createdAt=[datetime]::Now.ToString('o');sourceRoot=$root;sourceHead=$head;sourceChanges=$sourceChanges;configuration=$Configuration;profile=$ToolsProfile;ferriteLibNeutral=$neutral;ferriteLibNative=$native;flIncluded=$false;gameAssetsIncluded=$false;assemblies=$identities} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $stage 'identity.json')
+[ordered]@{product='FerriteLib DevTools';delivery=$Product;products=$products;createdAt=[datetime]::Now.ToString('o');sourceRoot=$root;sourceHead=$head;sourceChanges=$sourceChanges;configuration=$Configuration;profile=$ToolsProfile;ferriteLibNeutral=$neutral;ferriteLibNative=$native;flIncluded=$false;gameAssetsIncluded=$false;assemblies=$identities} | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $stage 'identity.json')
 Write-Output $stage

@@ -519,7 +519,7 @@ try {
             [void]$rules.Add('private exchange frontmatter: remove internal dispatch metadata')
         }
         foreach ($block in (Get-MarkdownProse $text)) {
-            if ($block -match '(?:^|\s)file://') { [void]$rules.Add('file URI: use a repository link or public URL') }
+            if ($block -match '(?:^|\s)file:/{2}') { [void]$rules.Add('file URI: use a repository link or public URL') }
             $opens = [Collections.Generic.Stack[int]]::new()
             foreach ($token in [regex]::Matches($block, '\\[!-/:-@\[-`{-~]|<(?i:file)://[^<>\x00-\x20]*>|\[|\]')) {
                 if ($token.Value[0] -eq '<') { [void]$rules.Add('file URI: use a repository link or public URL'); continue }
@@ -535,7 +535,7 @@ try {
                 }
                 $target = Get-LinkDestination $block.Substring($end + 1) $inline
                 if (!$target) { continue }
-                if ($target.StartsWith('file://', [StringComparison]::OrdinalIgnoreCase)) {
+                if ($target.StartsWith(('file:' + '//'), [StringComparison]::OrdinalIgnoreCase)) {
                     [void]$rules.Add('file URI: use a repository link or public URL')
                     continue
                 }

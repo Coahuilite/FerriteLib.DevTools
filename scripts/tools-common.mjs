@@ -9,9 +9,9 @@ import { encodeUtcDosDateTime } from './engine/archive.mjs';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const config = loadJson(path.join(root, 'scripts/repo.config.json'));
-export const assemblyPrefix = 'FerriteLib.UiKit.Tools';
+export const assemblyPrefix = 'FerriteLib.DevTools';
 export const publicBuildReceipt = 'tools-public-build.json';
-export const profiles = ['Legacy08', 'Current09'];
+export const profiles = ['Current09'];
 export const configurations = ['Release', 'Dev'];
 export const products = ['All', 'Offline', 'Game17'];
 export const publicProducts = ['Offline', 'Game17'];
@@ -111,8 +111,8 @@ function Assert-RealEntry($entry) {
         throw 'Reparse point in immutable directory move.'
     }
 }
-$source = [IO.DirectoryInfo]::new($env:UIKIT_TOOLS_MOVE_FROM)
-$target = [IO.DirectoryInfo]::new($env:UIKIT_TOOLS_MOVE_TO)
+$source = [IO.DirectoryInfo]::new($env:FERRITE_DEVTOOLS_MOVE_FROM)
+$target = [IO.DirectoryInfo]::new($env:FERRITE_DEVTOOLS_MOVE_TO)
 foreach ($start in @($source, $target.Parent)) {
     for ($current = $start; $null -ne $current; $current = $current.Parent) { Assert-RealEntry $current }
 }
@@ -133,7 +133,7 @@ function moveFixedDirectory(pwsh, from, to) {
   const result = runSync(pwsh, [
     '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(moveDirectoryCommand, 'utf16le').toString('base64'),
   ], {
-    env: { ...process.env, UIKIT_TOOLS_MOVE_FROM: from, UIKIT_TOOLS_MOVE_TO: to },
+    env: { ...process.env, FERRITE_DEVTOOLS_MOVE_FROM: from, FERRITE_DEVTOOLS_MOVE_TO: to },
   });
   if (result.exitCode !== 0) throw new Error('Immutable directory move failed: ' + result.stderr.trim());
 }
@@ -168,7 +168,8 @@ export function fixedDirectory(requested, purpose, fill) {
 export const companionFiles = [
   'LICENSE', 'THIRD-PARTY-NOTICES.md',
   'docs/USE.md', 'docs/PROTOCOL.md', 'docs/CAPABILITIES.md', 'docs/EXPANSION-PLAN.md', 'docs/VIRTUAL-STAGE.md',
-  'tools/UiKitTools.Client.psm1', 'tools/UiKitTools.Arguments.psm1',
+  'docs/ARCHITECTURE.md', 'docs/DEPENDENCIES.md', 'docs/decisions.md', 'docs/specification.md', 'docs/MIGRATION.md',
+  'tools/DevTools.Client.psm1', 'tools/DevTools.Arguments.psm1',
 ];
 
 export function sourceGitIdentity() {
@@ -218,7 +219,7 @@ export function listFiles(dir, { exclude = () => false } = {}) {
   return result.sort((a, b) => Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)));
 }
 
-const constantsType = 'FerriteLib.UiKit.Tools.ToolsCompatibility';
+const constantsType = 'FerriteLib.DevTools.ToolsCompatibility';
 const contractFields = {
   WindowShellContract: 'windowShellContract',
   SelectionOutlinePresentation: 'selectionOutlinePresentation',

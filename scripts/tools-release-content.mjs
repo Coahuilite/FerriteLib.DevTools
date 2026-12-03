@@ -7,7 +7,7 @@ import { auditPublicArchiveBytes, extractPeCodeViewRsdsPaths, isPeBinary } from 
 import { assemblyPrefix, companionFiles, config, profiles, regularFile, runtimeIdentityPatterns } from './tools-common.mjs';
 import { sourceFormFiles } from './tools-source-form.mjs';
 
-export const modFolder = 'FerriteLibUiKitTools';
+export const modFolder = 'FerriteLibDevTools';
 const headlessAssembly = assemblyPrefix + '.Headless';
 const sourceZip = 'source-form.zip';
 const sourceList = 'source-files.txt';

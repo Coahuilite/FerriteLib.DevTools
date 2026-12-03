@@ -1,4 +1,4 @@
-# UiKit Tools working memory
+# DevTools working memory
 
 ## Working protocol
 
@@ -42,5 +42,5 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 ## Knowledge
 
 - 兼容条件与证据分层沿[现行规格](docs/specification.md)和[能力表](docs/CAPABILITIES.md)读取；后者区分当前输入、历史失败与未验，不在此复制状态或数值。
-- 源文档和冻结包是不同对象；r13运行、r14用法、r15源账／包装的身份与可复用范围见[证据与使用入口](docs/CAPABILITIES.md#证据与使用入口)。更新本地文档不更新旧包。
-- 活动源码与旧demo转发／恢复条件见[迁移清单](docs/MIGRATION.md)；不为只读历史根部署第二套工作协议。
+- 历史运行原件仅本机留存。适用输入、已验证行为与未验范围见[能力表](docs/CAPABILITIES.md#证据与使用入口)。
+- 更新构建引用、客户端及 Mod 配置见[迁移说明](docs/MIGRATION.md)。

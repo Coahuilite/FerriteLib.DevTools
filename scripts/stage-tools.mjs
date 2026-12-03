@@ -35,7 +35,7 @@ await main(() => {
   const sourceFiles = sourceFormFiles(false);
 
   const stage = fixedDirectory(output, 'stage-tools', (draft) => {
-    const modRoot = path.join(draft, 'FerriteLibUiKitTools');
+    const modRoot = path.join(draft, 'FerriteLibDevTools');
     if (selected.includes('game17')) {
       fs.cpSync(path.join(root, 'About'), path.join(modRoot, 'About'), { recursive: true, force: false, errorOnExist: true });
       copy(path.join(root, 'LoadFolders.xml'), path.join(modRoot, 'LoadFolders.xml'));
@@ -70,7 +70,7 @@ await main(() => {
     fs.writeFileSync(path.join(draft, 'source-form.zip'), sourceFormArchive(sourceFiles, now), { flag: 'wx' });
     fs.writeFileSync(path.join(draft, 'source-files.txt'), sourceFiles.join('\n') + '\n', { flag: 'wx' });
     putJson(path.join(draft, 'identity.json'), {
-      product: 'FerriteLib UiKit Tools', delivery: product, products: selected, createdAt: now.toISOString(),
+      product: 'FerriteLib DevTools', delivery: product, products: selected, createdAt: now.toISOString(),
       sourceRoot: path.resolve(root), ...sourceGitIdentity(), configuration, profile,
       ferriteLibNeutral: neutral, ferriteLibNative: native, flIncluded: false, gameAssetsIncluded: false, assemblies,
     });

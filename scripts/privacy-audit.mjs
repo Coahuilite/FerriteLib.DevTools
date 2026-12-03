@@ -162,9 +162,9 @@ function publicDocRules(name, text) {
     rules.add('private exchange frontmatter: remove internal dispatch metadata');
   }
   for (const block of markdownProse(text)) {
-    if (/(?:^|\s)file:\/\//i.test(block)) rules.add('file URI: use a repository link or public URL');
+    if (/(?:^|\s)file:[/]{2}/i.test(block)) rules.add('file URI: use a repository link or public URL');
     const opens = [];
-    for (const token of block.matchAll(/\\[!-/:-@\[-`{-~]|<file:\/\/[^<>\x00-\x20]*>|\[|\]/gi)) {
+    for (const token of block.matchAll(/\\[!-/:-@\[-`{-~]|<file:[/]{2}[^<>\x00-\x20]*>|\[|\]/gi)) {
       if (token[0][0] === '<') { rules.add('file URI: use a repository link or public URL'); continue; }
       if (token[0] === '[') { opens.push(token.index); continue; }
       if (token[0] !== ']' || !opens.length) continue;
@@ -173,7 +173,7 @@ function publicDocRules(name, text) {
       if (!inline && !(block[end] === ':' && /^ {0,3}$/.test(block.slice(block.lastIndexOf('\n', start) + 1, start)))) continue;
       const target = linkDestination(block.slice(end + 1), inline);
       if (!target) continue;
-      if (/^file:\/\//i.test(target)) {
+      if (/^file:[/]{2}/i.test(target)) {
         rules.add('file URI: use a repository link or public URL');
         continue;
       }

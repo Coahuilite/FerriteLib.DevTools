@@ -94,7 +94,7 @@
 
 ## 通用Host数值计时
 
-使用显式`-OwnerSampling -ToolsProfile Current09 -OutputDirectory <新目录>`构建，与`UiToolConnection.OwnerSamplingVersion=1`的FL配对；可同时选择既有WindowShell／CoordinateHitTest能力。旧默认构建／Legacy08不新增此载体前提，`tools/info.ownerSamplingVersion=0`时新入口明确Unsupported。通用计时不改变`samples/*`几何采样、`documents/measure/*`或原`cost/*`消费者provider。
+使用显式`-OwnerSampling -ToolsProfile Current09 -OutputDirectory <新目录>`构建，与`UiToolConnection.OwnerSamplingVersion=1`的FL配对；可同时选择既有WindowShell／CoordinateHitTest能力。默认 Current09 构建不新增此载体前提，`tools/info.ownerSamplingVersion=0`时新入口明确Unsupported。通用计时不改变`samples/*`几何采样、`documents/measure/*`或原`cost/*`消费者provider。
 
 在Tools工作区选择实际Host，打开“采样与描边…”中的“Host数值计时”，显式允许请求、填写调用数、开始，再读取结果；既有“导出结果”导出已读取快照。无后台每帧读／聚合。agent使用同一路径：
 
@@ -111,7 +111,7 @@ Host身份先从本进程`hosts/list`选择，不照抄示例4。请求等原own
 
 最多256次外层调用、一份当前FL结果；到额停止不覆写，`DroppedCalls=0`表示没有环形淘汰；`ReplacedSamples`记录后继请求替换旧样本，`MissingCalls`仅为请求减完成，不代表检测到FL外侧漏callback。无执行阶段为calls0／elapsed null。snapshot只含标量和只读集合，无可变节点树。`workspace/export.genericOwnerTiming`导出工作区最后一次读取的数据，不为导出自动刷新目标。
 
-原生Window入口覆盖库内chrome／BeforeDraw同步与prepare、文档Pump、Host同步／布局、预算测量及Draw内同步适配器API提交；独立Host／headless／preview按实际entry标范围。阶段为inclusive，同阶段递归不重复累计时长，不相加嵌套父子，也不把pass当帧。`AccumulatorUpdateElapsedMs`仅覆盖数值更新，完整scope／clock与仪器扰动仍需真实窗口关闭／armed／report A/B；快照聚合、格式化、JSON和导出在计时边界外。独立线程CPU、GPU／present和延后提交未知仍null。US真实窗口为后续唯一原生验收现场，本轮不运行。
+原生Window入口覆盖库内chrome／BeforeDraw同步与prepare、文档Pump、Host同步／布局、预算测量及Draw内同步适配器API提交；独立Host／headless／preview按实际entry标范围。阶段为inclusive，同阶段递归不重复累计时长，不相加嵌套父子，也不把pass当帧。`AccumulatorUpdateElapsedMs`仅覆盖数值更新，完整scope／clock与仪器扰动仍需真实窗口关闭／armed／report A/B；快照聚合、格式化、JSON和导出在计时边界外。独立线程CPU、GPU／present和延后提交未知仍null。原生计量的覆盖范围见能力表。
 
 ## 原文档调用计量
 

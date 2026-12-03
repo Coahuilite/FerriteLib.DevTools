@@ -14,7 +14,7 @@ Clean export does not clear and reselect a node: doing so could acquire a replac
 
 ## Explicit shell capability (2026-11-07)
 
-Select ToolsWindowShell=true / -WindowShell with the advertised FL09 carrier pair in an independent build root. Default p2/Legacy08 builds keep their old conditions. This is a compile-time capability plus an exact interface-version gate, not a second-carrier fallback or automatic old-carrier negotiation. A non-null UiPreviewInstance.WindowShell selects one shell.Draw; the page-only branch remains unchanged. The shell/Host closes before its borrowed execution, and terminal failure notices retain their preview resources until shell close.
+Select ToolsWindowShell=true / -WindowShell with the advertised FL09 carrier pair in an independent build root. Default Current09 page builds do not require shell support. This is a compile-time capability plus an exact interface-version gate, not a second-carrier fallback or automatic old-carrier negotiation. A non-null UiPreviewInstance.WindowShell selects one shell.Draw; the page-only branch remains unchanged. The shell/Host closes before its borrowed execution, and terminal failure notices retain their preview resources until shell close.
 
 ## Workflow before chrome
 
@@ -35,11 +35,10 @@ Topic → recreate a demo or build a reusable developer tool → choose one Tool
 The original implementation selected a fixed-build local bridge rather than an approximate renderer. The current direction retains the game's ImGui/font/editor chain in a separate Tools process while following 1.7 APIs under the policy above. The bridge is optional and does not enter FL or US. Actual incompatible interfaces/resources are Unsupported; a changed build number alone is not. No broad Bootstrap, game World/Map/Config/Saves, copied renderer or bundled game assets. Native capability is decided by actual render and interaction, independently of headless state evidence.
 
 
-## p5 original-window cost and owner preparation
+## Original-window cost and owner preparation
 
 Use the released Host-owned optional preparation attachment; no Tools-side US method names, budget or hidden Capture mutation. The cost peer projects original window facts and queues an explicit finite request to its original sampler. It shares the semantic ledger/owner queue. Tools geometry sampling remains a different source and result. Human UI exposes an explicit pass value; the library has no default32 policy. Unknown metrics stay null.
 
 ## Real frame export
 
 Reuse the game's existing post-backbuffer ScreenCaptureFeature and CameraTextureBaker, then existing PNG encoding. The bridge records the actual frame/Host/size/carrier beside the image. No draw replay, alternate renderer or OS capture workaround. Metadata reads public Session/Frame/Definition counters rather than performing an unnecessary rich UiHost.Observe. This is an implementation simplification, not a demonstrated rendering-bug fix: the earlier repeated-export pairs were byte-for-byte identical despite different image-viewing presentations. The former causal claim is withdrawn; inspect the actual PNG before attributing a viewer difference to the product. No page recreation, definition churn or cache disabling is used.
-
